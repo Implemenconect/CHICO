@@ -53,9 +53,9 @@ test('portal defaults carry the Chico KGL identity and home order of the layout'
   assert.equal(s.identity.city, 'Rio Verde');
   assert.equal(s.identity.logoFooter, '/uploads/logo-branco.webp');
   const on = s.home.sections.filter((x) => x.enabled).map((x) => x.key);
-  assert.deepEqual(on, ['shortcuts', 'about', 'news', 'cta']);
+  assert.deepEqual(on, ['shortcuts', 'about', 'news', 'cta', 'social']);
   assert.equal(s.map, undefined);
-  assert.equal(s.social.instagramFeed, undefined);
+  assert.equal(s.social.instagramFeed, 'https://www.instagram.com/chicokgl/');
 });
 
 test('fresh install ships the sourced biography and news, with source links', async () => {
@@ -139,7 +139,7 @@ test('old yellow saved in the theme is upgraded to the logo yellow; a custom col
   assert.ok(get("SELECT key FROM settings WHERE key = 'site'"));
 });
 
-test('settings saved before the cleanup lose the map, Instagram feed and retired home sections', () => {
+test('settings saved before the cleanup lose the map and retired sections, and get missing sections back', () => {
   const settings = require('../server/settings');
   const { run } = require('../server/db');
   const base = settings.read('published');
@@ -147,13 +147,14 @@ test('settings saved before the cleanup lose the map, Instagram feed and retired
     ...base,
     map: { centerLat: 1, centerLng: 2, zoom: 10 },
     social: { ...base.social, instagramFeed: 'https://www.instagram.com/chicokgl/' },
-    home: { sections: [{ key: 'jobs', enabled: true }, { key: 'news', enabled: true, title: 'Notícias' }, { key: 'social', enabled: true }] },
+    home: { sections: [{ key: 'jobs', enabled: true }, { key: 'news', enabled: true, title: 'Notícias' }, { key: 'cta', enabled: false }] },
   };
   run("UPDATE settings SET published = ? WHERE key = 'site'", JSON.stringify(legacy));
   const read = settings.read('published');
-  assert.deepEqual(read.home.sections.map((x) => x.key), ['news']);
+  assert.deepEqual(read.home.sections.map((x) => x.key), ['news', 'cta', 'shortcuts', 'about', 'social', 'mandate']);
+  assert.equal(read.home.sections.find((x) => x.key === 'cta').enabled, false);
   assert.equal(read.map, undefined);
-  assert.equal(read.social.instagramFeed, undefined);
+  assert.equal(read.social.instagramFeed, 'https://www.instagram.com/chicokgl/');
   assert.equal(read.social.instagram, base.social.instagram);
   run("UPDATE settings SET published = draft WHERE key = 'site'");
 });
@@ -184,4 +185,14 @@ test('theme colors and font saved in the panel are injected with priority over t
   assert.match(style[1], /--font:'Inter'/);
   assert.ok(page.indexOf('family=Inter') > -1);
   run("UPDATE settings SET published = draft WHERE key = 'site'");
+});
+
+test('Instagram feed profile is normalized and invalid values are refused', () => {
+  const settings = require('../server/settings');
+  const base = settings.read('draft');
+  const feed = (v) => settings.sanitize({ ...base, social: { ...base.social, instagramFeed: v } }).social.instagramFeed;
+  assert.equal(feed('instagram.com/chicokgl/?hl=pt'), 'https://www.instagram.com/chicokgl/');
+  assert.equal(feed('@chicokgl'), 'https://www.instagram.com/chicokgl/');
+  assert.equal(feed(''), '');
+  assert.throws(() => feed('https://instagram.com/<script>'), /Instagram inválido/);
 });

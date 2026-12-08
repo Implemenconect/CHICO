@@ -49,13 +49,14 @@ const DEFAULTS = {
     phone: '', whatsapp: '', email: '', address: '', hours: '', mapsUrl: '',
     whatsappMessage: 'Olá, vereador! Vim pelo portal e gostaria de falar sobre…',
   },
-  social: { instagram: 'https://www.instagram.com/chicokgl/', facebook: 'https://www.facebook.com/chicokgl/', youtube: '', tiktok: '', x: '' },
+  social: { instagram: 'https://www.instagram.com/chicokgl/', facebook: 'https://www.facebook.com/chicokgl/', youtube: '', tiktok: '', x: '', instagramFeed: 'https://www.instagram.com/chicokgl/' },
   home: {
     sections: [
       { key: 'shortcuts', enabled: true, title: 'Acompanhe o mandato', subtitle: '' },
       { key: 'about', enabled: true, title: 'Sobre o Vereador', subtitle: '' },
       { key: 'news', enabled: true, title: 'Últimas Notícias', subtitle: '' },
       { key: 'cta', enabled: true, title: 'Denúncias e Sugestões', subtitle: 'Viu algum problema na sua rua, bairro ou na cidade? Envie sua denúncia de forma segura e anônima, ou faça sugestões para melhorias.' },
+      { key: 'social', enabled: true, title: 'Nas redes', subtitle: 'Acompanhe o dia a dia do mandato' },
       { key: 'mandate', enabled: false, title: 'Ação em destaque', subtitle: 'O trabalho do mandato na prática' },
     ],
   },
@@ -86,12 +87,31 @@ function deepMerge(base, over) {
 
 const KNOWN_SECTIONS = new Set(DEFAULTS.home.sections.map((x) => x.key));
 
-/** Saved settings may still carry parts removed from the portal (map, jobs, Instagram feed…): drop them. */
+/**
+ * Saved settings may still carry parts removed from the portal (map, jobs…): drop them.
+ * Sections added later (or saved away during an earlier cleanup) come back from DEFAULTS.
+ */
 function withKnownSections(s) {
-  const sections = Array.isArray(s.home?.sections) ? s.home.sections.filter((x) => x && KNOWN_SECTIONS.has(x.key)) : DEFAULTS.home.sections;
+  const saved = Array.isArray(s.home?.sections) ? s.home.sections.filter((x) => x && KNOWN_SECTIONS.has(x.key)) : [];
+  const missing = DEFAULTS.home.sections.filter((d) => !saved.some((x) => x.key === d.key));
   const { map: _map, ...rest } = s;
-  const { instagramFeed: _feed, ...social } = s.social || {};
-  return { ...rest, social, home: { ...s.home, sections } };
+  return { ...rest, home: { ...s.home, sections: [...saved, ...missing] } };
+}
+
+/**
+ * Normalize the Instagram profile used for the automatic feed.
+ * Accepts "https://instagram.com/user", "instagram.com/user/?hl=pt", "@user" or "user";
+ * returns "https://www.instagram.com/user/" or '' (empty input).
+ */
+function instagramProfile(value) {
+  const v = String(value || '').trim();
+  if (!v) return '';
+  const m = v.match(/^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/([^/?#]+)/i) || v.match(/^@?([^/?#\s]+)$/);
+  const user = m && m[1].replace(/^@/, '');
+  if (!user || !/^[A-Za-z0-9._]{1,30}$/.test(user)) {
+    throw new ValidationError('Link do perfil do Instagram inválido. Use, por exemplo, https://www.instagram.com/seuperfil');
+  }
+  return `https://www.instagram.com/${user}/`;
 }
 
 function read(which = 'published') {
@@ -139,7 +159,8 @@ function sanitize(input) {
   };
 
   for (const k of Object.keys(DEFAULTS.contact)) out.contact[k] = k === 'mapsUrl' ? url(s.contact[k]) : txt(s.contact[k], 300);
-  for (const k of Object.keys(DEFAULTS.social)) out.social[k] = url(s.social[k]);
+  for (const k of Object.keys(DEFAULTS.social)) if (k !== 'instagramFeed') out.social[k] = url(s.social[k]);
+  out.social.instagramFeed = instagramProfile(s.social.instagramFeed);
 
   const seen = new Set();
   out.home.sections = (Array.isArray(s.home.sections) ? s.home.sections : [])

@@ -1,5 +1,5 @@
 import {
-  html, ic, render, api, safeHref, state, fmtDate, countUp, reveal, MANDATE_LABELS,
+  html, ic, render, api, safeHref, state, fmtDate, countUp, reveal, MANDATE_LABELS, socialRow, instagramFeed,
 } from './lib.js';
 import { mountCarousels } from './carousel.js';
 import {
@@ -33,6 +33,18 @@ function spotlightSec(sec, d) {
   </section>`;
 }
 
+/** "Nas redes": latest Instagram posts (official profile embed) and the social buttons. */
+function socialSec(sec, s) {
+  const feed = instagramFeed(s.social.instagramFeed);
+  if (!feed) return '';
+  return html`<section class="section dark" id="redes">
+    <div class="wrap">${head({ ...sec, eyebrow: 'Instagram' })}
+      ${feed}
+      <div class="ig-social">${socialRow(s.social)}</div>
+    </div>
+  </section>`;
+}
+
 export async function homeView(main, _params, _query, stale) {
   const { data } = await api('/home');
   if (stale()) return;
@@ -45,6 +57,7 @@ export async function homeView(main, _params, _query, stale) {
     about: (sec) => aboutSec(sec, s),
     news: (sec) => newsSec(sec, data.news),
     cta: (sec) => reportSec(sec),
+    social: (sec) => socialSec(sec, s),
   };
   render(main, html`${bannerSec(s, data.banners || [])}${enabled.filter((x) => R[x.key]).map((x) => R[x.key](x))}`);
   countUp(main);

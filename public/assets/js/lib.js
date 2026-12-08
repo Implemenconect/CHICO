@@ -173,6 +173,25 @@ export function pager(meta, onGo) {
   </nav>`;
 }
 
+/**
+ * Latest posts of an Instagram profile, via Instagram's official public profile embed
+ * (no token needed). `profileUrl` is already normalized by the server to
+ * https://www.instagram.com/<user>/ — the username is re-validated here before use.
+ */
+export function instagramFeed(profileUrl) {
+  const m = String(profileUrl || '').match(/^https:\/\/www\.instagram\.com\/([A-Za-z0-9._]{1,30})\/$/);
+  if (!m) return '';
+  const user = m[1];
+  const profile = `https://www.instagram.com/${user}/`;
+  return html`<div class="ig-feed">
+    <div class="ig-bar">
+      <a class="ig-id" href="${profile}" target="_blank" rel="noopener noreferrer">${ic('instagram')}<span>@${user}</span></a>
+      <a class="btn btn-yellow btn-sm" href="${profile}" target="_blank" rel="noopener noreferrer">Seguir</a>
+    </div>
+    <div class="ig-frame"><iframe src="https://www.instagram.com/${user}/embed/" title="Últimos posts de @${user} no Instagram" loading="lazy" scrolling="no" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+  </div>`;
+}
+
 const SOCIAL = [['instagram', 'Instagram'], ['facebook', 'Facebook'], ['youtube', 'YouTube'], ['tiktok', 'TikTok'], ['x', 'X']];
 const SOCIAL_ICON = { x: 'xsocial' };
 

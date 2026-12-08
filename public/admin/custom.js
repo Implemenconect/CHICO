@@ -41,6 +41,7 @@ const TABS = [
     ['contact.whatsappMessage', 'Mensagem inicial do WhatsApp', 'text'],
     ['social.instagram', 'Instagram (URL)', 'text'], ['social.facebook', 'Facebook (URL)', 'text'], ['social.youtube', 'YouTube (URL)', 'text'],
     ['social.tiktok', 'TikTok (URL)', 'text'], ['social.x', 'X / Twitter (URL)', 'text'],
+    ['social.instagramFeed', 'Últimos posts do Instagram — link do perfil (os posts aparecem sozinhos no site)', 'text'],
   ]],
   ['Rodapé e SEO', [
     ['footer.text', 'Texto do rodapé', 'textarea'], ['footer.showLinks', 'Mostrar links oficiais no rodapé', 'bool'],
@@ -51,7 +52,7 @@ const TABS = [
 ];
 
 const SECTION_NAMES = {
-  shortcuts: 'Atalhos de serviços', mandate: 'Ação em destaque', news: 'Notícias', about: 'Quem sou', cta: 'Chamada para denúncia',
+  shortcuts: 'Atalhos de serviços', mandate: 'Ação em destaque', news: 'Notícias', about: 'Quem sou', cta: 'Chamada para denúncia', social: 'Últimos posts do Instagram',
 };
 
 function fieldTpl([path, label, type, help], s) {
