@@ -12,7 +12,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 /* Sizes are in rem, so the whole layout scales with this: 16px up to 1280px wide, then grows with
    the screen (≈24px — 1.5× — on a 1920px monitor), like zooming the page on large displays. */
-html { font-size: clamp(16px, 1.25vw, 26px); -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: calc(var(--header) + 0.75rem); }
+html { font-size: 100%; -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: calc(var(--header) + 0.75rem); }
 body { margin: 0; font-family: var(--font); font-size: 1rem; line-height: 1.55; color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
 img, svg, video { display: block; max-width: 100%; }
 a { color: inherit; }

@@ -17,7 +17,7 @@
 .nav { display: none; }
 
 @media (min-width: 1000px) {
-  :root { --header: 6.25rem; }
+  :root { --header: 5.5rem; }
   /* The logo row scrolls away; the menu row stays pinned. */
   .site-header { top: calc(-1 * var(--header)); }
   /* Navy corners with a white dome behind the logo, as in the campaign artwork. */
