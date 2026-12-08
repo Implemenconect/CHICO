@@ -34,10 +34,8 @@ services:
       SMTP_PASS: ${SMTP_PASS:-}
       SMTP_FROM: ${SMTP_FROM:-}
       # Importadores automáticos (0 desliga)
-      SINE_SYNC: ${SINE_SYNC:-0}
       PROLEIS_SYNC: ${PROLEIS_SYNC:-1}
       PROLEIS_AUTOR: ${PROLEIS_AUTOR:-224}
-      COURSES_SYNC: ${COURSES_SYNC:-0}
     volumes:
       - portal_data:/app/data          # banco SQLite + anexos privados das denúncias
       - portal_backups:/app/backups    # backups diários (14 últimos)

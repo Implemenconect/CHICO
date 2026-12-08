@@ -68,21 +68,12 @@ export function fmtDate(v, { long = false } = {}) {
   return long ? new Date(y, m - 1, d).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })
     : `${String(d).padStart(2, '0')} ${MONTHS[m - 1]} ${y}`;
 }
-export function relDays(v) {
-  if (!v) return '';
-  const diff = Math.round((new Date(String(v).slice(0, 10)) - new Date(new Date().toISOString().slice(0, 10))) / 864e5);
-  if (diff === 0) return 'hoje';
-  if (diff === 1) return 'amanhã';
-  if (diff > 1) return `em ${diff} dias`;
-  return fmtDate(v);
-}
 export const digits = (s) => String(s || '').replace(/\D/g, '');
 export const waLink = (num, text = '') => {
   const d = digits(num);
   if (!d) return '';
   return `https://wa.me/${d.length <= 11 ? `55${d}` : d}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 };
-export const initials = (name) => String(name || '?').replace(/^Exemplo:\s*/i, '').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 export function ytId(url) {
   const m = String(url || '').match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
   return m ? m[1] : '';
@@ -110,14 +101,6 @@ export const TICKET_STATUS = [
 export const TICKET_ICONS = {
   denuncia: 'alert', sugestao: 'bulb', melhoria: 'wrench', infraestrutura: 'road', iluminacao: 'bulb', saude: 'heart', educacao: 'book', limpeza: 'trash', outros: 'dots',
 };
-export const PLACE_META = {
-  escola: ['Escolas', 'school', '#5AAEFF'], saude: ['Saúde', 'heart', '#FF7A7A'], praca: ['Praças', 'tree', '#52D17E'],
-  obra: ['Obras', 'hammer', '#FDD020'], servico: ['Serviços públicos', 'building', '#C39BFF'], interesse: ['Pontos de interesse', 'star', '#FFA552'],
-};
-export const JOB_KIND = { emprego: 'Emprego', estagio: 'Estágio', aprendiz: 'Jovem aprendiz', temporario: 'Temporário', concurso: 'Concurso / seleção' };
-export const CONTRACT = { clt: 'CLT', pj: 'PJ', estagio: 'Estágio', temporario: 'Temporário', outro: 'Outro' };
-export const MODALITY = { presencial: 'Presencial', online: 'On-line', hibrido: 'Híbrido' };
-
 export const demoTag = (item) => (item && item.is_demo ? html`<span class="tag demo" title="Conteúdo de demonstração">Exemplo</span>` : '');
 
 // ---- UI feedback ----
@@ -190,26 +173,6 @@ export function pager(meta, onGo) {
   </nav>`;
 }
 
-/** Lazy-loads the self-hosted Leaflet library. */
-let leafletPromise;
-export function loadLeaflet() {
-  if (window.L) return Promise.resolve(window.L);
-  if (!leafletPromise) {
-    leafletPromise = new Promise((resolve, reject) => {
-      const css = document.createElement('link');
-      css.rel = 'stylesheet';
-      css.href = '/vendor/leaflet/leaflet.css';
-      document.head.appendChild(css);
-      const s = document.createElement('script');
-      s.src = '/vendor/leaflet/leaflet.js';
-      s.onload = () => resolve(window.L);
-      s.onerror = () => reject(new Error('Mapa indisponível'));
-      document.head.appendChild(s);
-    });
-  }
-  return leafletPromise;
-}
-
 const SOCIAL = [['instagram', 'Instagram'], ['facebook', 'Facebook'], ['youtube', 'YouTube'], ['tiktok', 'TikTok'], ['x', 'X']];
 const SOCIAL_ICON = { x: 'xsocial' };
 
@@ -219,21 +182,3 @@ export function socialRow(social) {
 }
 
 
-/**
- * Latest posts of an Instagram profile, via Instagram's official public profile embed
- * (no token needed). `profileUrl` is already normalized by the server to
- * https://www.instagram.com/<user>/ — the username is re-validated here before use.
- */
-export function instagramFeed(profileUrl) {
-  const m = String(profileUrl || '').match(/^https:\/\/www\.instagram\.com\/([A-Za-z0-9._]{1,30})\/$/);
-  if (!m) return '';
-  const user = m[1];
-  const profile = `https://www.instagram.com/${user}/`;
-  return html`<div class="ig-feed">
-    <div class="ig-bar">
-      <a class="ig-id" href="${profile}" target="_blank" rel="noopener noreferrer">${ic('instagram')}<span>@${user}</span></a>
-      <a class="btn btn-yellow btn-sm" href="${profile}" target="_blank" rel="noopener noreferrer">Seguir</a>
-    </div>
-    <div class="ig-frame"><iframe src="https://www.instagram.com/${user}/embed/" title="Últimos posts de @${user} no Instagram" loading="lazy" scrolling="no" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-  </div>`;
-}

@@ -22,7 +22,7 @@ const MENU = [
   ['Projetos de Lei', '/mandato?type=projeto', 0, 'Mandato'], ['Requerimentos', '/mandato?type=requerimento', 0, 'Mandato'],
   ['Indicações', '/mandato?type=indicacao', 0, 'Mandato'], ['Fiscalizações', '/mandato?type=fiscalizacao', 0, 'Mandato'],
   ['Resultados', '/mandato?type=resultado', 0, 'Mandato'], ['Todas as ações', '/mandato', 0, 'Mandato'],
-  ['Denúncias e Sugestões', '/denuncias'], ['Redes Sociais', '/redes'], ['Contato', '/fale-comigo'],
+  ['Denúncias e Sugestões', '/denuncias'], ['Contato', '/fale-comigo'],
 ];
 
 // The last shortcut is shown as the highlighted (yellow) call to action.
@@ -47,8 +47,6 @@ const iso = (days) => {
 };
 
 function demoContent() {
-  const lat = -17.7923;
-  const lng = -50.9192;
   const D = '/uploads/demo';
   return {
     banners: [
@@ -67,10 +65,21 @@ function demoContent() {
       { type: 'fiscalizacao', title: 'Exemplo: fiscalização de obra de pavimentação', description: 'Item de demonstração.', date: iso(-5).slice(0, 10), progress: 'concluido', status: 'published', category: 'Obras' },
       { type: 'resultado', title: 'Exemplo: praça revitalizada após pedido do gabinete', description: 'Item de demonstração.', date: iso(-2).slice(0, 10), progress: 'concluido', status: 'published', category: 'Cidade' },
     ],
-    places: [
-      { name: 'Exemplo: Câmara Municipal de Rio Verde', category: 'servico', lat, lng, description: 'Local de demonstração. Ajuste as coordenadas no painel.', status: 'published' },
-    ],
   };
+}
+
+/** Pages taken out of the portal (map, social feed, jobs, courses, local businesses). */
+const RETIRED_PATHS = ['/mapa', '/redes', '/empregos', '/cursos', '/comercio'];
+
+/**
+ * Takes out menu items and shortcuts that still point to retired pages (portals created before they were removed).
+ * @returns {number} rows removed
+ */
+function removeRetiredLinks() {
+  const marks = RETIRED_PATHS.map(() => '?').join(', ');
+  const bare = "rtrim(CASE WHEN instr(url, '?') > 0 THEN substr(url, 1, instr(url, '?') - 1) ELSE url END, '/')";
+  return ['menu_items', 'shortcuts']
+    .reduce((n, table) => n + Number(run(`DELETE FROM ${table} WHERE ${bare} IN (${marks})`, ...RETIRED_PATHS).changes), 0);
 }
 
 /** Inserts the real, sourced news items that are not in the database yet (matched by title). */
@@ -128,4 +137,4 @@ if (require.main === module) {
   db.close();
 }
 
-module.exports = { seedIfEmpty, seedRealContent };
+module.exports = { seedIfEmpty, seedRealContent, removeRetiredLinks, RETIRED_PATHS };

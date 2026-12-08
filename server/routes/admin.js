@@ -6,9 +6,7 @@ const crud = require('../crud');
 const settings = require('../settings');
 const auth = require('../auth');
 const mailer = require('../mailer');
-const sine = require('../sine');
 const proleis = require('../proleis');
-const evg = require('../evg');
 
 const router = express.Router();
 const ok = (res, data, meta) => res.json({ success: true, data, ...(meta ? { meta } : {}) });
@@ -109,10 +107,6 @@ router.get('/dashboard', (req, res) => {
       complaints: count("SELECT COUNT(*) n FROM tickets WHERE type = 'denuncia'"),
       tickets: count('SELECT COUNT(*) n FROM tickets'),
       ticketsPending: count("SELECT COUNT(*) n FROM tickets WHERE status IN ('recebida','em_analise')"),
-      jobsOpen: count("SELECT COUNT(*) n FROM jobs WHERE status = 'published' AND (deadline IS NULL OR deadline = '' OR deadline >= ?)", now.slice(0, 10)),
-      coursesPublished: count("SELECT COUNT(*) n FROM courses WHERE status = 'published'"),
-      businesses: count("SELECT COUNT(*) n FROM businesses WHERE status = 'approved'"),
-      businessesPending: count("SELECT COUNT(*) n FROM businesses WHERE status = 'pending'"),
       mandate: count("SELECT COUNT(*) n FROM mandate WHERE status = 'published'"),
       demo: MODULES.reduce((s, m) => s + count(`SELECT COUNT(*) n FROM ${m.table} WHERE is_demo = 1`), 0),
     },
@@ -138,16 +132,8 @@ router.post('/demo/clear', auth.requirePerm('settings', 'edit'), (req, res) => {
   ok(res, { removed });
 });
 
-router.post('/sine/sync', auth.requirePerm('jobs', 'edit'), async (req, res, next) => {
-  try { ok(res, await sine.syncAll(req.user)); } catch (err) { next(err); }
-});
-
 router.post('/proleis/sync', auth.requirePerm('mandate', 'edit'), async (req, res, next) => {
   try { ok(res, await proleis.syncOnce(req.user)); } catch (err) { next(err); }
-});
-
-router.post('/courses/sync', auth.requirePerm('courses', 'edit'), async (req, res, next) => {
-  try { ok(res, await evg.syncOnce(req.user)); } catch (err) { next(err); }
 });
 
 // ---- Portal customization (draft → preview → publish) -------------------

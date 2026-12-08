@@ -136,8 +136,7 @@ function normalize(mod, body, { existing = null, user = null, system = false } =
   }
   // Without "publish" permission, content stays as draft / pending.
   if (user && !system && !can(user, mod.key, 'publish') && data.status) {
-    const safeStatus = mod.key === 'businesses' ? 'pending' : 'draft';
-    if (['published', 'approved'].includes(data.status) && !(existing && existing.status === data.status)) data.status = safeStatus;
+    if (data.status === 'published' && !(existing && existing.status === data.status)) data.status = 'draft';
   }
   return data;
 }

@@ -2,7 +2,7 @@
 /**
  * End-to-end API tests: runs the real app against a throwaway database.
  * Covers the publishing flow (admin → public), scheduling, draft/preview/publish
- * of the customization, anonymous complaints + tracking, business approval,
+ * of the customization, anonymous complaints + tracking,
  * XSS sanitizing, permissions and CSRF.
  */
 const { test, before, after } = require('node:test');
@@ -109,20 +109,15 @@ test('anonymous complaint never stores identity and can be tracked with protocol
   assert.ok(!JSON.stringify(tr.json).includes('sigilosa'), 'internal notes must stay private');
 });
 
-test('business requests stay pending until approved and hide the owner contact', async () => {
-  const fd = new FormData();
-  fd.set('name', 'Sorveteria Teste');
-  fd.set('category', 'Alimentação');
-  fd.set('owner_name', 'Fulano');
-  fd.set('owner_contact', '62 99999-0000');
-  fd.set('consent', '1');
-  const req = await call('POST', '/api/businesses/request', { auth: false, form: fd });
-  assert.equal(req.status, 201);
-  assert.equal((await call('GET', '/api/businesses?q=Sorveteria', { auth: false })).json.data.length, 0);
-  await call('PUT', `/api/admin/m/businesses/${req.json.data.id}`, { body: { status: 'approved' } });
-  const pub = await call('GET', '/api/businesses?q=Sorveteria', { auth: false });
-  assert.equal(pub.json.data.length, 1);
-  assert.equal(pub.json.data[0].owner_contact, undefined);
+test('map, social feed, jobs, courses and local businesses are gone from the API and the panel', async () => {
+  for (const p of ['/api/places', '/api/social', '/api/jobs', '/api/courses', '/api/businesses']) {
+    assert.equal((await call('GET', p, { auth: false })).status, 404, p);
+  }
+  const home = (await call('GET', '/api/home', { auth: false })).json.data;
+  for (const k of ['places', 'social', 'jobs', 'courses', 'businesses']) assert.equal(home[k], undefined, k);
+  const me = (await call('GET', '/api/admin/meta')).json.data;
+  const keys = me.modules.map((m) => m.key);
+  for (const k of ['places', 'social', 'jobs', 'job_sources', 'courses', 'course_sources', 'businesses']) assert.ok(!keys.includes(k), k);
 });
 
 test('attendant role can update tickets but cannot create news or see users', async () => {

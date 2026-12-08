@@ -16,7 +16,7 @@ npm start
 - Na primeira execução é criado o administrador `admin@portal.local` com senha aleatória gravada em `data/CREDENCIAIS-INICIAIS.txt`. Entre, troque a senha em **Minha conta** e apague o arquivo.
 - Para definir e-mail/senha iniciais: `ADMIN_EMAIL` e `ADMIN_PASSWORD` (variáveis de ambiente).
 
-Testes: `npm test` (API ponta a ponta + importadores do SINE e da Escola Virtual.Gov, em banco temporário).
+Testes: `npm test` (API ponta a ponta + importador do ProLeis, em banco temporário).
 
 ## Arquitetura
 
@@ -31,18 +31,15 @@ Nenhum conteúdo fica fixo no código: textos, imagens, menu, atalhos, seções 
 
 ## Destaques
 
-- **Layout Chico KGL**: cabeçalho branco com a logo, menu com submenu do Mandato, banner rotativo (*Painel → Banners da página inicial*; o primeiro slide é o texto de *Personalização → Banner*), atalhos do mandato, “Sobre o Vereador” + “Últimas Notícias”, faixa de Denúncias e Sugestões, feed do Instagram e rodapé azul. Itens de menu viram submenu preenchendo “Submenu de” com o texto do item pai.
-- Vagas, cursos, comércio e mapa continuam no painel, mas ficam fora da página inicial (ligue em *Personalização → Seções da página inicial*).
+- **Layout Chico KGL**: cabeçalho branco com a logo, menu com submenu do Mandato, banner rotativo (*Painel → Banners da página inicial*; o primeiro slide é o texto de *Personalização → Banner*), atalhos do mandato, “Sobre o Vereador” + “Últimas Notícias”, faixa de Denúncias e Sugestões e rodapé azul. Itens de menu viram submenu preenchendo “Submenu de” com o texto do item pai.
 
 - **Denúncia anônima de verdade**: não grava nome, contato nem IP; remove metadados/GPS das fotos; anexos ficam fora da pasta pública.
 - **Protocolo + código** para o cidadão acompanhar a demanda (linha do tempo e resposta do gabinete) sem login.
 - **Projetos de lei automáticos (ProLeis)** (ligado por padrão; desligue com `PROLEIS_SYNC=0`): a cada 12h o servidor consulta o [ProLeis da Câmara de Rio Verde](https://proleis.goyas.com.br/consulta) pelos projetos do vereador `PROLEIS_AUTOR` (224 = Francisco Grimaldi de Lima) e os publica em *Mandato → Projetos de lei*, com situação (tramitação, aprovado, virou lei, retirado), número da lei e PDFs. Novos projetos saem publicados (`PROLEIS_AUTO_PUBLISH=0` para entrar como rascunho); título e publicação editados no painel são preservados. Botão “Buscar projetos no ProLeis” em *Painel → Mandato*.
-- **Vagas do SINE automáticas** (desligadas por padrão; ative com `SINE_SYNC=1`): a cada 6h o servidor lê as páginas oficiais do Governo de Goiás, cria as vagas novas e encerra as que saíram da lista. Fontes editáveis em *Painel → Vagas do SINE (fontes)*, com botão “Sincronizar agora”. Só domínios em `SINE_ALLOWED_HOSTS` (padrão `goias.gov.br`) são acessados.
-- **Cursos gratuitos automáticos** (desligados por padrão; ative com `COURSES_SYNC=1`): a cada 12h o servidor busca na API pública da Escola Virtual.Gov (ENAP/Governo Federal) cursos on-line, gratuitos e com certificado, nos temas escolhidos em *Painel → Cursos automáticos (fontes)* (padrão: carreira, IA, dados, inovação, cidadania, educação, inclusão, sustentabilidade). Cursos que saem do catálogo são encerrados; cursos cadastrados à mão aparecem primeiro e nunca são alterados.
 - **Personalização com rascunho → pré-visualização (desktop/celular) → publicação.**
 - Construtor de páginas por blocos, agendamento de notícias, histórico de versões com restauração, auditoria, perfis (Administrador, Editor, Atendente, Colaborador) e permissões por módulo.
 - Biblioteca de mídia com otimização WEBP + versão mobile, substituição de imagem mantendo o endereço e checagem de uso antes de excluir.
-- Mapa interativo (OpenStreetMap) e “radar da cidade” no topo; PWA instalável.
+- PWA instalável.
 - Backup diário automático (14 últimos em `backups/`) e download pelo painel.
 
 ## Variáveis de ambiente
@@ -54,8 +51,6 @@ Nenhum conteúdo fica fixo no código: textos, imagens, menu, atalhos, seções 
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | E-mail de recuperação de senha (sem SMTP, o link vai para o log do servidor) |
 | `SEED_DEMO=1` | Criar conteúdo de exemplo numa instalação nova (padrão: não cria) |
 | `PROLEIS_SYNC=0` / `PROLEIS_AUTOR` / `PROLEIS_AUTO_PUBLISH=0` | Desliga o ProLeis / id do vereador no ProLeis / importa como rascunho |
-| `SINE_SYNC=1` / `SINE_ALLOWED_HOSTS` | Liga a sincronização do SINE / domínios permitidos |
-| `COURSES_SYNC=1` | Liga a importação de cursos da Escola Virtual.Gov |
 | `TRUST_PROXY=1`, `NODE_ENV=production` | Atrás de proxy HTTPS em produção |
 | `DATA_DIR` | Pasta do banco e anexos privados |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_URL` | Cloudflare R2: com as 5 preenchidas, imagens/documentos/vídeos do painel vão para o R2 (sem elas, ficam em `public/uploads`) |
@@ -67,7 +62,7 @@ Nenhum conteúdo fica fixo no código: textos, imagens, menu, atalhos, seções 
 3. **R2 → Manage API tokens → Create API token** com permissão *Object Read & Write* só nesse bucket. Anote o *Access Key ID* e o *Secret Access Key*; o *Account ID* aparece na página do R2.
 4. Preencha as 5 variáveis `R2_*` na stack e reinicie.
 
-Tudo o que for enviado pelo painel (biblioteca de mídia, capas, fotos, logo de comércio) passa a ser salvo no R2 já otimizado em WEBP + versão mobile, e o site usa o endereço público do Cloudflare. Anexos das denúncias **não** vão para o R2: continuam privados no volume `portal_data`. As imagens padrão (logo, banner, foto) e arquivos enviados antes de ativar o R2 continuam servidos pelo próprio portal.
+Tudo o que for enviado pelo painel (biblioteca de mídia, capas, fotos) passa a ser salvo no R2 já otimizado em WEBP + versão mobile, e o site usa o endereço público do Cloudflare. Anexos das denúncias **não** vão para o R2: continuam privados no volume `portal_data`. As imagens padrão (logo, banner, foto) e arquivos enviados antes de ativar o R2 continuam servidos pelo próprio portal.
 
 ## Deploy no Portainer
 

@@ -1,10 +1,8 @@
 import {
   html, raw, ic, render, api, qs, safeHref, extAttrs, state, nav, fmtDate, demoTag, pager, debounce, toast, ytId,
-  MANDATE_LABELS, PROGRESS, JOB_KIND, MODALITY, socialRow, instagramFeed,
+  MANDATE_LABELS, PROGRESS, socialRow,
 } from './lib.js';
-import { newsCard, newsRow, mandateItem, jobCard, courseCard, bizCard, postCard, statusSeal, empty } from './cards.js';
-import { mountMap } from './map.js';
-import { bizRequestForm, wireBizForm } from './forms.js';
+import { newsCard, newsRow, mandateItem, statusSeal, empty } from './cards.js';
 import { pageHero } from './page-head.js';
 
 export { pageHero };
@@ -198,12 +196,11 @@ export async function servicesView(main) {
   const { site } = state;
   const { data: docs } = await api('/documents?limit=6');
   setTitle('Serviços');
-  render(main, html`${pageHero('Serviços', 'Como posso te ajudar?', 'Canais diretos com o gabinete, oportunidades e informações úteis da cidade.', [['Serviços']])}
+  render(main, html`${pageHero('Serviços', 'Como posso te ajudar?', 'Canais diretos com o gabinete e informações úteis da cidade.', [['Serviços']])}
     <div class="wrap page-body">
       <div class="shortcuts">${site.shortcuts.map((x) => html`<a class="shortcut" href="${safeHref(x.url)}"${extAttrs(x.url)}><span class="ic">${ic(x.icon)}</span><span class="go">${ic('arrow')}</span><span><strong>${x.title}</strong>${x.subtitle ? html`<small>${x.subtitle}</small>` : ''}</span></a>`)}</div>
-      <div class="grid grid-3" style="margin-top:28px">
+      <div class="grid grid-2" style="margin-top:28px">
         <a class="contact-card" href="/acompanhar"><span class="ic">${ic('search')}</span><span><strong>Acompanhar protocolo</strong><small>Veja a situação da sua solicitação</small></span></a>
-        <a class="contact-card" href="/mapa"><span class="ic">${ic('map')}</span><span><strong>Mapa da cidade</strong><small>Escolas, saúde, praças e obras</small></span></a>
         <a class="contact-card" href="/documentos"><span class="ic">${ic('file')}</span><span><strong>Documentos</strong><small>Arquivos para download</small></span></a>
       </div>
       ${docs.length ? html`<h2 style="margin-top:40px">Documentos recentes</h2>${docList(docs)}` : ''}
@@ -220,88 +217,7 @@ export function documentsView(main, _p, query, stale) {
   });
 }
 
-// ---------------- Empregos / Cursos ----------------
-/** Transparency box: where SINE vacancies come from and when they were last read. */
-function sineStatus(sources) {
-  if (!sources || !sources.length) return '';
-  return html`<details class="aside-box" style="margin-bottom:18px">
-    <summary style="cursor:pointer;font-weight:700;display:flex;gap:8px;align-items:center">${ic('link')} Vagas do SINE importadas automaticamente</summary>
-    <ul class="docs" style="margin-top:12px">${sources.map((s) => html`<li><a href="${safeHref(s.url)}" target="_blank" rel="noopener noreferrer">${ic('external')}
-      <span>${s.city}<small>${s.last_sync ? `Atualizado em ${fmtDate(s.last_sync)} · ${String(s.last_status || '').replace(/^OK:\s*/, '')}` : 'Aguardando primeira sincronização'}</small></span></a></li>`)}</ul>
-    <p class="hint" style="margin:10px 0 0">Fonte: postos SINE / Governo de Goiás. A candidatura é feita presencialmente no posto SINE ou Vapt Vupt.</p>
-  </details>`;
-}
-
-export async function jobsView(main, _p, query, stale) {
-  const { data: f } = await api('/jobs-filters');
-  return listPage(main, query, stale, {
-    endpoint: '/jobs', title: 'Vagas de emprego', eyebrow: 'Oportunidades',
-    intro: 'Oportunidades de emprego divulgadas pelo gabinete.',
-    chipKey: 'location', chips: async () => f.cities,
-    placeholder: 'Cargo, empresa ou palavra-chave…', empty: 'Nenhuma vaga aberta com estes filtros.',
-    before: sineStatus(f.sine),
-    extraFilters: (p) => html`
-      <select class="input" data-filter="pcd" aria-label="Vagas PcD"><option value="">Todas as vagas</option><option value="1" ${p.pcd === '1' ? 'selected' : ''}>Exclusivas PcD</option></select>
-      <select class="input" data-filter="kind" aria-label="Tipo"><option value="">Todos os tipos</option>${Object.entries(JOB_KIND).map(([v, l]) => html`<option value="${v}" ${p.kind === v ? 'selected' : ''}>${l}</option>`)}</select>`,
-    renderItems: (items) => html`<div class="grid grid-2">${items.map(jobCard)}</div>`,
-  });
-}
-
-export async function coursesView(main, _p, query, stale) {
-  const { data: f } = await api('/course-filters');
-  const synced = f.evg && f.evg.last_sync
-    ? html`<div class="notice safe" style="margin-bottom:18px">${ic('graduation')}<p><strong>Cursos on-line, gratuitos e com certificado</strong> da Escola Virtual.Gov (Governo Federal), atualizados automaticamente — última atualização em ${fmtDate(f.evg.last_sync)}. Estude pelo celular, no seu ritmo.</p></div>`
-    : '';
-  return listPage(main, query, stale, {
-    endpoint: '/courses', title: 'Cursos e profissionalização', eyebrow: 'Capacitação',
-    intro: 'Cursos gratuitos para você se qualificar: catálogo atualizado automaticamente e oportunidades divulgadas pelo gabinete.',
-    chipKey: 'category', chips: async () => f.categories,
-    before: synced,
-    extraFilters: (p) => html`
-      <select class="input" data-filter="modality" aria-label="Modalidade"><option value="">Todas as modalidades</option>${Object.entries(MODALITY).map(([v, l]) => html`<option value="${v}" ${p.modality === v ? 'selected' : ''}>${l}</option>`)}</select>
-      <select class="input" data-filter="is_free" aria-label="Valor"><option value="">Gratuitos e pagos</option><option value="1" ${p.is_free === '1' ? 'selected' : ''}>Somente gratuitos</option><option value="0" ${p.is_free === '0' ? 'selected' : ''}>Somente pagos</option></select>`,
-    placeholder: 'Buscar cursos…', empty: 'Nenhum curso encontrado.',
-    renderItems: (items) => html`<div class="grid grid-3">${items.map(courseCard)}</div>`,
-  });
-}
-
-// ---------------- Comércio ----------------
-export function businessView(main, _p, query, stale) {
-  return listPage(main, query, stale, {
-    endpoint: '/businesses', title: 'Comércio local', eyebrow: 'Guia da cidade', intro: 'Encontre e valorize quem gera emprego em Rio Verde.',
-    chipKey: 'category', chips: async () => (await api('/business-categories')).data,
-    placeholder: 'Buscar pelo nome…', empty: 'Nenhum estabelecimento encontrado.', limit: 16,
-    renderItems: (items) => html`<div class="grid grid-4">${items.map((b) => bizCard(b, 'Olá! Encontrei vocês no portal do vereador.'))}</div>`,
-    after: html`<section id="cadastrar" style="margin-top:56px">${bizRequestForm()}</section>`,
-    after$: wireBizForm,
-  });
-}
-
-// ---------------- Mapa / Redes / Galeria ----------------
-export async function mapView(main) {
-  const { data } = await api('/places');
-  setTitle('Mapa da cidade');
-  render(main, html`${pageHero('Mapa', 'Mapa da cidade', 'Escolas, unidades de saúde, praças, obras e serviços públicos de Rio Verde.', [['Mapa da cidade']])}
-    <div class="wrap page-body">${data.length ? html`<div data-map></div>` : empty('Os locais da cidade serão cadastrados em breve.')}</div>`);
-  const host = main.querySelector('[data-map]');
-  if (host) mountMap(host, data);
-}
-
-export async function socialView(main) {
-  const { data } = await api('/social');
-  const s = state.site.settings;
-  setTitle('Redes sociais');
-  const videos = data.filter((p) => p.platform === 'youtube' && ytId(p.url));
-  const feed = instagramFeed(s.social.instagramFeed);
-  render(main, html`${pageHero('Redes sociais', 'Acompanhe nas redes', 'Publicações, vídeos e bastidores do mandato.', [['Redes sociais']])}
-    <div class="wrap page-body">
-      ${socialRow(s.social)}
-      ${feed ? html`<h2 style="margin-top:32px">Últimos posts do Instagram</h2>${feed}` : ""}
-      ${videos.length ? html`<h2 style="margin-top:32px">Vídeo em destaque</h2><div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${ytId(videos[0].url)}" title="${videos[0].title}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>` : ''}
-      ${data.length ? html`<h2 style="margin-top:32px">Publicações</h2><div class="social-grid">${data.map(postCard)}</div>` : (feed ? "" : empty('Nenhuma publicação cadastrada ainda.'))}
-    </div>`);
-}
-
+// ---------------- Galeria ----------------
 function galleryGrid(items) {
   return html`<div class="gallery">${items.map((g) => html`<button type="button" data-lightbox="${safeHref(g.image)}" data-caption="${g.caption || g.title || ''}"><img src="${safeHref(g.image)}" alt="${g.title || ''}" loading="lazy" width="300" height="300"></button>`)}</div>`;
 }

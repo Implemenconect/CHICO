@@ -236,51 +236,6 @@ a.card:hover .thumb img { transform: scale(1.04); }
 .search-input > .icon { position: absolute; left: 0.875rem; top: 50%; transform: translateY(-50%); color: var(--ink-3); pointer-events: none; }
 .search-input input { padding-left: 2.75rem !important; }
 
-/* Map */
-/* isolation keeps Leaflet's internal z-indexes (400–1000) from rising above the header, menu and search overlays */
-.map-wrap { position: relative; isolation: isolate; z-index: 0; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
-.map { height: 26.25rem; background: var(--navy-2); }
-@media (min-width: 1000px) { .map { height: 33.75rem; } }
-.pin { width: 2.125rem; height: 2.125rem; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--yellow); border: 3px solid var(--navy); display: grid; place-items: center; box-shadow: 0 0.25rem 0.625rem rgba(0, 0, 0, .35); }
-.pin svg { transform: rotate(45deg); width: 1rem; height: 1rem; color: var(--navy); }
-.pin.saude { background: #FF7A7A; } .pin.escola { background: #5AAEFF; } .pin.praca { background: #52D17E; } .pin.obra { background: var(--yellow); } .pin.servico { background: #C39BFF; } .pin.interesse { background: #FFA552; }
-.leaflet-container { font-family: var(--font); }
-.leaflet-popup-content { margin: 0.75rem 0.875rem; }
-.leaflet-popup-content h4 { margin: 0 0 0.25rem; font-size: 1rem; }
-.leaflet-popup-content img { border-radius: 0.25rem; margin-bottom: 0.5rem; width: 13.75rem; height: 6.875rem; object-fit: cover; }
-.legend-dot { width: 0.625rem; height: 0.625rem; border-radius: 50%; display: inline-block; }
-
-/* Opportunities */
-.job { display: grid; gap: 0.5rem; padding: 1rem; background: var(--card); border: 1px solid var(--line-dark); border-left: 0.25rem solid var(--navy); border-radius: var(--radius); color: var(--ink); }
-.job.featured { border-left-color: var(--yellow); }
-.job h3 { font-size: 1.05rem; margin: 0; }
-.job .company { font-weight: 700; color: var(--ink-2); font-size: .92rem; }
-.job details { font-size: .92rem; color: var(--ink-2); }
-.job summary { cursor: pointer; font-weight: 700; color: var(--blue); padding: 0.375rem 0; }
-.job .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.25rem; }
-.home-jobs, .home-courses { grid-template-columns: 1fr; }
-@media (min-width: 700px) { .home-jobs, .home-courses { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 1000px) { .home-courses { grid-template-columns: repeat(3, 1fr); } }
-
-/* Businesses: horizontal snap on mobile */
-.h-scroll { display: grid; grid-auto-flow: column; grid-auto-columns: 80%; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 0.5rem; margin: 0 calc(var(--gutter) * -1); padding-left: var(--gutter); padding-right: var(--gutter); scrollbar-width: none; }
-.h-scroll::-webkit-scrollbar { display: none; }
-.h-scroll > * { scroll-snap-align: start; }
-@media (min-width: 640px) { .h-scroll { grid-auto-columns: 44%; } }
-@media (min-width: 1000px) { .h-scroll { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); overflow: visible; margin: 0; padding: 0; } }
-.biz .logo { width: 3.75rem; height: 3.75rem; border-radius: var(--radius); object-fit: cover; background: var(--navy); color: var(--yellow); display: grid; place-items: center; font-weight: 800; font-size: 1.4rem; flex: none; }
-.biz .row { display: flex; gap: 0.75rem; align-items: center; }
-.biz .contacts { display: flex; gap: 0.375rem; flex-wrap: wrap; margin-top: auto; padding-top: 0.625rem; }
-
-/* Social */
-.social-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; }
-@media (min-width: 768px) { .social-grid { grid-template-columns: repeat(3, 1fr); gap: 0.75rem; } }
-.post { position: relative; aspect-ratio: 1; border-radius: var(--radius); overflow: hidden; background: var(--navy); display: block; color: var(--white); text-decoration: none; border: 1px solid var(--line); }
-.post img { width: 100%; height: 100%; object-fit: cover; }
-.post .over { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 0.75rem; background: linear-gradient(180deg, transparent 35%, rgba(10, 23, 51, .94)); font-size: .86rem; font-weight: 600; line-height: 1.3; }
-.post .plat { position: absolute; top: 0.625rem; left: 0.625rem; width: 2rem; height: 2rem; border-radius: 50%; background: var(--yellow); color: var(--navy); display: grid; place-items: center; z-index: 1; }
-.post .plat .icon { width: 1.125rem; height: 1.125rem; }
-.post .play { position: absolute; inset: 0; margin: auto; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: var(--yellow); color: var(--navy); display: grid; place-items: center; }
 .social-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .social-btn { width: 2.875rem; height: 2.875rem; border-radius: var(--radius); display: grid; place-items: center; border: 1px solid var(--line); color: inherit; text-decoration: none; background: none; cursor: pointer; }
 .social-btn:hover { background: var(--yellow); color: var(--navy); border-color: var(--yellow); }
@@ -465,13 +420,3 @@ a.contact-card:hover { border-color: var(--navy); }
 p > .icon, .hint > .icon, summary > .icon { display: inline-block; vertical-align: -3px; width: 1.05em; height: 1.05em; margin-right: 0.25rem; }
 .clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
-/* Últimos posts do Instagram (embed oficial do perfil) */
-/* The embed's own white profile header (--ig-head tall) is cropped off; .ig-bar replaces it. */
-.ig-feed { --ig-w: min(100vw - 2rem - 2px, 62.5rem); --ig-head: 9.875rem; width: 100%; max-width: calc(62.5rem + 2px); margin: 0 auto; background: var(--navy-2); border: 1px solid var(--line); border-top: 0.25rem solid var(--yellow); border-radius: var(--radius); overflow: hidden; }
-.ig-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 0.875rem; }
-.ig-id { display: flex; align-items: center; gap: 0.625rem; min-width: 0; color: var(--white); font-weight: 700; text-decoration: none; }
-.ig-id:hover { color: var(--yellow); }
-.ig-id .icon { width: 1.375rem; height: 1.375rem; flex: none; color: var(--yellow); }
-.ig-id span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ig-frame { height: calc(var(--ig-w) * .667); overflow: hidden; background: var(--navy); }
-.ig-frame iframe { display: block; width: 100%; height: calc(var(--ig-head) + var(--ig-w) * .667 + 2.5rem); margin-top: calc(-1 * var(--ig-head)); border: 0; }

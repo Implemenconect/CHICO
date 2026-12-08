@@ -26,7 +26,6 @@ const TABS = [
     ['hero.primaryButton.label', 'Botão principal — texto', 'text'], ['hero.primaryButton.url', 'Botão principal — destino', 'text'],
     ['hero.secondaryButton.label', 'Botão secundário — texto', 'text'], ['hero.secondaryButton.url', 'Botão secundário — destino', 'text'],
     ['hero.showBackground', 'Mostrar imagem do banner', 'bool'], ['hero.showPhoto', 'Mostrar foto recortada', 'bool'],
-    ['hero.showMap', 'Mostrar mapa ilustrativo (radar)', 'bool'],
     ['announcement.enabled', 'Mostrar faixa de aviso no topo', 'bool'], ['announcement.text', 'Texto do aviso', 'text'], ['announcement.url', 'Link do aviso', 'text'],
   ]],
   ['Página inicial', 'sections'],
@@ -42,8 +41,6 @@ const TABS = [
     ['contact.whatsappMessage', 'Mensagem inicial do WhatsApp', 'text'],
     ['social.instagram', 'Instagram (URL)', 'text'], ['social.facebook', 'Facebook (URL)', 'text'], ['social.youtube', 'YouTube (URL)', 'text'],
     ['social.tiktok', 'TikTok (URL)', 'text'], ['social.x', 'X / Twitter (URL)', 'text'],
-    ['social.instagramFeed', 'Últimos posts do Instagram — link do perfil (os posts aparecem sozinhos no site)', 'text'],
-    ['map.centerLat', 'Centro do mapa — latitude', 'number'], ['map.centerLng', 'Centro do mapa — longitude', 'number'], ['map.zoom', 'Zoom do mapa (3–19)', 'number'],
   ]],
   ['Rodapé e SEO', [
     ['footer.text', 'Texto do rodapé', 'textarea'], ['footer.showLinks', 'Mostrar links oficiais no rodapé', 'bool'],
@@ -54,8 +51,7 @@ const TABS = [
 ];
 
 const SECTION_NAMES = {
-  shortcuts: 'Atalhos de serviços', mandate: 'Ação em destaque', news: 'Notícias', map: 'Mapa da cidade', jobs: 'Vagas de emprego', courses: 'Cursos gratuitos',
-  businesses: 'Comércio local', social: 'Redes sociais', about: 'Quem sou', cta: 'Chamada para denúncia',
+  shortcuts: 'Atalhos de serviços', mandate: 'Ação em destaque', news: 'Notícias', about: 'Quem sou', cta: 'Chamada para denúncia',
 };
 
 function fieldTpl([path, label, type, help], s) {

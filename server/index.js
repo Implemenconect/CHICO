@@ -7,10 +7,8 @@ const auth = require('./auth');
 const settings = require('./settings');
 const crud = require('./crud');
 const storage = require('./storage');
-const { seedIfEmpty } = require('./seed');
-const sine = require('./sine');
+const { seedIfEmpty, removeRetiredLinks } = require('./seed');
 const proleis = require('./proleis');
-const evg = require('./evg');
 const publicRoutes = require('./routes/public');
 const adminRoutes = require('./routes/admin');
 const { router: adminExtra, makeBackup } = require('./routes/admin-extra');
@@ -55,7 +53,6 @@ const staticOpts = (maxAge) => ({ maxAge, index: false, setHeaders: (res, file) 
 } });
 app.use('/uploads', express.static(path.join(ROOT, 'uploads'), staticOpts('30d')));
 app.use('/assets', express.static(path.join(ROOT, 'assets'), staticOpts(0)));
-app.use('/vendor/leaflet', express.static(path.join(__dirname, '..', 'node_modules', 'leaflet', 'dist'), staticOpts('30d')));
 app.get('/manifest.webmanifest', (_req, res) => {
   const s = settings.read();
   res.type('application/manifest+json').send(JSON.stringify({
@@ -75,7 +72,7 @@ app.use('/api', (_req, res) => res.status(404).json({ success: false, error: 'Ro
 app.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nDisallow: /api/\nSitemap: ${req.protocol}://${req.get('host')}/sitemap.xml\n`));
 app.get('/sitemap.xml', (req, res) => {
   const base = `${req.protocol}://${req.get('host')}`;
-  const staticPaths = ['/', '/quem-sou', '/mandato', '/noticias', '/servicos', '/denuncias', '/empregos', '/cursos', '/comercio', '/mapa', '/redes', '/fale-comigo', '/privacidade'];
+  const staticPaths = ['/', '/quem-sou', '/mandato', '/noticias', '/servicos', '/denuncias', '/fale-comigo', '/privacidade'];
   const news = all("SELECT slug, updated_at FROM news WHERE status = 'published' AND publish_at <= ?", crud.localNow());
   const mandate = all("SELECT slug, updated_at FROM mandate WHERE status = 'published'");
   const pages = all("SELECT slug, updated_at FROM pages WHERE status = 'published' AND visibility = 'public'");
@@ -92,8 +89,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 const SECTION_TITLES = {
   'quem-sou': 'Biografia', mandato: 'Mandato e fiscalização', noticias: 'Notícias', servicos: 'Serviços',
-  denuncias: 'Denúncias e solicitações', acompanhar: 'Acompanhar protocolo', empregos: 'Vagas de emprego', cursos: 'Cursos e profissionalização',
-  comercio: 'Comércio local', mapa: 'Mapa da cidade', redes: 'Redes sociais', 'fale-comigo': 'Fale comigo',
+  denuncias: 'Denúncias e solicitações', acompanhar: 'Acompanhar protocolo', 'fale-comigo': 'Fale comigo',
   privacidade: 'Política de privacidade', busca: 'Busca', documentos: 'Documentos', galeria: 'Galeria',
 };
 
@@ -171,7 +167,6 @@ function startJobs() {
   const daily = () => {
     try {
       makeBackup();
-      require('./db').run("UPDATE jobs SET status = 'expired' WHERE status = 'published' AND deadline IS NOT NULL AND deadline != '' AND deadline < ?", crud.localNow().slice(0, 10));
     } catch (e) { process.stderr.write(`[backup] ${e.message}\n`); }
   };
   setTimeout(daily, 10 * 1000).unref();
@@ -180,13 +175,10 @@ function startJobs() {
 
 if (require.main === module) {
   seedIfEmpty();
+  removeRetiredLinks();
   settings.migrateAccent();
-  sine.seedSources();
   startJobs();
-  if (process.env.SINE_SYNC === '1') sine.startScheduler();
   if (process.env.PROLEIS_SYNC !== '0') proleis.startScheduler();
-  evg.seedSources();
-  if (process.env.COURSES_SYNC === '1') evg.startScheduler();
   app.listen(PORT, () => process.stdout.write(`\nPortal no ar: http://localhost:${PORT}  ·  Painel: http://localhost:${PORT}/admin\n`));
 }
 

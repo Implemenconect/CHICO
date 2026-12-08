@@ -4,11 +4,12 @@ import { customizeView } from './custom.js';
 import { mediaView, usersView, auditView, settingsView, accountView } from './system.js';
 
 const root = document.getElementById('app');
-const LOGO = '/uploads/logo.svg';
+const LOGO = '/uploads/logo.webp'; // white login card
+const LOGO_LIGHT = '/uploads/logo-branco.webp'; // navy sidebar
 
 // ---------------- Auth screens ----------------
 function authShell(title, sub, body) {
-  render(root, html`<div class="auth"><div class="box"><img src="${LOGO}" alt="" width="160" height="64"><h1>${title}</h1><p class="sub">${sub}</p>${body}</div></div>`);
+  render(root, html`<div class="auth"><div class="box"><img src="${LOGO}" alt="Chico KGL" width="160" height="64"><h1>${title}</h1><p class="sub">${sub}</p>${body}</div></div>`);
   setTitle(title);
 }
 
@@ -63,9 +64,9 @@ async function loadMeta() {
 function sideTpl(counts) {
   const groups = {};
   A.meta.modules.filter((m) => !['menu', 'shortcuts', 'links'].includes(m.key) || modPerm(m, 'view')).forEach((m) => { (groups[m.group] ||= []).push(m); });
-  const badge = { tickets: counts.ticketsPending, businesses: counts.businessesPending };
+  const badge = { tickets: counts.ticketsPending };
   return html`<aside class="side" data-side>
-    <a class="side-brand" href="#/painel"><img src="${LOGO}" alt="" width="100" height="40"><span><b>Painel</b><small>${A.user.name}</small></span></a>
+    <a class="side-brand" href="#/painel"><img src="${LOGO_LIGHT}" alt="Chico KGL" width="100" height="40"><span><b>Painel</b><small>${A.user.name}</small></span></a>
     <nav aria-label="Menu do painel">
       <a href="#/painel" data-nav="painel">${ic('grid')} Painel</a>
       ${can('customize', 'view') ? html`<a href="#/personalizar" data-nav="personalizar">${ic('sparkle')} Personalização</a>` : ''}
@@ -140,16 +141,13 @@ async function dashboardView(main) {
     <h1>${hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'}, ${A.user.name.split(' ')[0]}.</h1>
     <p class="muted" style="margin-top:0">Resumo do portal em tempo real.</p>
     ${k.demo ? html`<div class="banner">${ic('sparkle')}<p>O portal tem <strong>${k.demo} itens de exemplo</strong> para você visualizar o layout. Substitua pelo conteúdo real ou remova todos de uma vez.</p>${can('settings', 'edit') ? html`<a class="btn btn-sm" href="#/config">Gerenciar</a>` : ''}</div>` : ''}
-    ${k.businessesPending ? html`<div class="banner info">${ic('store')}<p><strong>${k.businessesPending} comércio(s)</strong> aguardando aprovação.</p><a class="btn btn-sm" href="#/m/businesses?status=pending">Revisar</a></div>` : ''}
     <div class="kpis">
       ${kpi('Solicitações pendentes', k.ticketsPending, 'megaphone', '#/m/tickets?status=recebida', k.ticketsPending ? 'hot' : '')}
       ${kpi('Denúncias recebidas', k.complaints, 'alert', '#/m/tickets?type=denuncia')}
       ${kpi('Notícias publicadas', k.newsPublished, 'newspaper', '#/m/news?status=published')}
       ${kpi('Notícias em rascunho', k.newsDraft, 'file', '#/m/news?status=draft', k.newsDraft ? 'alert' : '')}
-      ${kpi('Vagas disponíveis', k.jobsOpen, 'briefcase', '#/m/jobs')}
-      ${kpi('Cursos publicados', k.coursesPublished, 'graduation', '#/m/courses')}
-      ${kpi('Comércios cadastrados', k.businesses, 'store', '#/m/businesses?status=approved')}
-      ${kpi('Aguardando aprovação', k.businessesPending, 'clock', '#/m/businesses?status=pending', k.businessesPending ? 'alert' : '')}
+      ${kpi('Ações do mandato publicadas', k.mandate, 'landmark', '#/m/mandate?status=published')}
+      ${kpi('Notícias agendadas', k.newsScheduled, 'clock', '#/m/news?status=published')}
     </div>
     <div class="grid2">
       <div class="card"><div class="card-h"><h2>Solicitações nas últimas 8 semanas</h2><span class="muted">${k.tickets} no total · ${k.newsScheduled} notícia(s) agendada(s)</span></div>

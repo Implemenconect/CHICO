@@ -56,18 +56,9 @@ const TICKET_STATUS = [
   { value: 'arquivada', label: 'Arquivada' },
 ];
 
-const PLACE_CATEGORIES = [
-  { value: 'escola', label: 'Escola' },
-  { value: 'saude', label: 'Unidade de saúde' },
-  { value: 'praca', label: 'Praça' },
-  { value: 'obra', label: 'Obra' },
-  { value: 'servico', label: 'Serviço público' },
-  { value: 'interesse', label: 'Ponto de interesse' },
-];
 
 const opt = (pairs) => pairs.map(([value, label]) => ({ value, label }));
 
-const EVG_THEMES = opt([[2, 'Análise e Ciência de Dados'], [42, 'Desenvolvimento Pessoal'], [43, 'Direitos Humanos e Cidadania'], [50, 'Direitos Humanos'], [13, 'Direito e Legislação'], [51, 'Diversidade, Inclusão e Equidade'], [23, 'Educação e Docência'], [52, 'Ética e Integridade'], [11, 'Governo e Transformação Digital'], [12, 'Inovação'], [57, 'Inteligência Artificial'], [20, 'Liderança'], [58, 'Participação e Cidadania'], [60, 'Políticas de Assistência Social'], [65, 'Políticas de Saúde'], [67, 'Políticas de Sustentabilidade e Clima'], [16, 'Orçamento e Finanças'], [7, 'Gestão de Pessoas'], [9, 'Gestão Pública']].map(([v, l]) => [String(v), l]));
 
 const MODULES = [
   {
@@ -139,118 +130,6 @@ const MODULES = [
     ],
   },
   {
-    key: 'jobs', table: 'jobs', label: 'Vagas de emprego', singular: 'Vaga', fem: true, icon: 'briefcase', group: 'Oportunidades',
-    orderBy: 'featured DESC, id DESC', search: ['title', 'company', 'description'],
-    fields: [
-      { name: 'title', label: 'Cargo', type: 'text', required: true, list: true },
-      { name: 'company', label: 'Empresa', type: 'text', required: true, list: true, suggest: true },
-      { name: 'category', label: 'Área', type: 'text', suggest: true },
-      { name: 'kind', label: 'Tipo de oportunidade', type: 'select', list: true,
-        options: opt([['emprego', 'Emprego'], ['estagio', 'Estágio'], ['aprendiz', 'Jovem aprendiz'], ['temporario', 'Temporário'], ['concurso', 'Concurso / seleção']]) },
-      { name: 'description', label: 'Descrição', type: 'textarea' },
-      { name: 'requirements', label: 'Requisitos', type: 'textarea' },
-      { name: 'salary', label: 'Salário (opcional)', type: 'text' },
-      { name: 'contract', label: 'Tipo de contratação', type: 'select',
-        options: opt([['clt', 'CLT'], ['pj', 'PJ'], ['estagio', 'Estágio'], ['temporario', 'Temporário'], ['outro', 'Outro']]) },
-      { name: 'workload', label: 'Jornada', type: 'text' },
-      { name: 'location', label: 'Localização', type: 'text' },
-      { name: 'contact', label: 'Contato', type: 'text' },
-      { name: 'apply_url', label: 'Link para candidatura', type: 'url' },
-      { name: 'deadline', label: 'Prazo de inscrição', type: 'date', list: true, help: 'Após o prazo a vaga sai do site automaticamente.' },
-      { name: 'vacancies', label: 'Quantidade de vagas', type: 'number' },
-      { name: 'pcd', label: 'Exclusiva para pessoas com deficiência (PcD)', type: 'bool' },
-      { name: 'featured', label: 'Destaque', type: 'bool', list: true },
-      { name: 'status', label: 'Situação', type: 'select', options: [...STATUS_PUB, { value: 'expired', label: 'Encerrada' }], default: 'draft', list: true },
-      { name: 'source', label: 'Origem', type: 'select', options: opt([['manual', 'Cadastro manual'], ['sine', 'SINE (automático)']]), default: 'manual', readonly: true, list: true },
-      { name: 'external_key', label: 'Chave externa', type: 'text', readonly: true, hidden: true },
-    ],
-  },
-  {
-    key: 'job_sources', table: 'job_sources', label: 'Vagas do SINE (fontes)', singular: 'Fonte de vagas', fem: true, icon: 'link', group: 'Oportunidades',
-    orderBy: 'city', search: ['city'],
-    fields: [
-      { name: 'city', label: 'Município', type: 'text', required: true, list: true },
-      { name: 'url', label: 'Página oficial de vagas do SINE', type: 'url', required: true, help: 'Página do Governo de Goiás com a tabela de vagas do posto SINE do município.' },
-      { name: 'active', label: 'Sincronizar automaticamente', type: 'bool', default: 1, list: true },
-      { name: 'auto_publish', label: 'Publicar vagas importadas sem revisão', type: 'bool', default: 1 },
-      { name: 'last_sync', label: 'Última sincronização', type: 'text', readonly: true, list: true },
-      { name: 'last_status', label: 'Resultado', type: 'text', readonly: true, list: true },
-      { name: 'last_count', label: 'Vagas encontradas', type: 'number', readonly: true, list: true },
-    ],
-  },
-  {
-    key: 'courses', table: 'courses', label: 'Cursos', singular: 'Curso', icon: 'graduation', group: 'Oportunidades',
-    orderBy: "CASE WHEN source = 'evg' THEN 1 ELSE 0 END, start_date ASC, CASE WHEN source = 'evg' THEN id END ASC, id DESC", search: ['name', 'institution', 'description', 'category'],
-    fields: [
-      { name: 'name', label: 'Nome do curso', type: 'text', required: true, list: true },
-      { name: 'institution', label: 'Instituição responsável', type: 'text', list: true, suggest: true },
-      { name: 'category', label: 'Área / tema', type: 'text', suggest: true },
-      { name: 'description', label: 'Descrição', type: 'textarea' },
-      { name: 'image', label: 'Imagem', type: 'image' },
-      { name: 'modality', label: 'Modalidade', type: 'select', options: opt([['presencial', 'Presencial'], ['online', 'On-line'], ['hibrido', 'Híbrido']]), list: true },
-      { name: 'hours', label: 'Carga horária', type: 'text' },
-      { name: 'is_free', label: 'Gratuito', type: 'bool', default: 1, list: true },
-      { name: 'price', label: 'Valor (se pago)', type: 'text' },
-      { name: 'start_date', label: 'Data de início', type: 'date', list: true },
-      { name: 'deadline', label: 'Prazo de inscrição', type: 'date' },
-      { name: 'url', label: 'Link de inscrição', type: 'url' },
-      { name: 'featured', label: 'Destacar na página inicial', type: 'bool', list: true, help: 'Cursos marcados aparecem primeiro na home (até 3). Se houver menos de 3, o restante é completado automaticamente.' },
-      { name: 'status', label: 'Situação', type: 'select', options: [...STATUS_PUB, { value: 'expired', label: 'Encerrado' }], default: 'draft', list: true },
-      { name: 'source', label: 'Origem', type: 'select', options: opt([['manual', 'Cadastro manual'], ['evg', 'Escola Virtual.Gov (automático)']]), default: 'manual', readonly: true, list: true },
-      { name: 'external_key', label: 'Chave externa', type: 'text', readonly: true, hidden: true },
-    ],
-  },
-  {
-    key: 'course_sources', table: 'course_sources', label: 'Cursos automáticos (fontes)', singular: 'Fonte de cursos', fem: true, icon: 'graduation', group: 'Oportunidades',
-    orderBy: 'theme_label', search: ['theme_label'],
-    fields: [
-      { name: 'theme_id', label: 'Tema da Escola Virtual.Gov', type: 'select', options: EVG_THEMES, required: true, list: true },
-      { name: 'theme_label', label: 'Nome exibido no site', type: 'text', help: 'Deixe em branco para usar o nome do tema.' },
-      { name: 'max_items', label: 'Máximo de cursos deste tema', type: 'number', default: 30 },
-      { name: 'active', label: 'Sincronizar automaticamente', type: 'bool', default: 1, list: true },
-      { name: 'auto_publish', label: 'Publicar cursos importados sem revisão', type: 'bool', default: 1 },
-      { name: 'last_sync', label: 'Última sincronização', type: 'text', readonly: true, list: true },
-      { name: 'last_status', label: 'Resultado', type: 'text', readonly: true, list: true },
-      { name: 'last_count', label: 'Cursos encontrados', type: 'number', readonly: true, list: true },
-    ],
-  },
-  {
-    key: 'businesses', table: 'businesses', label: 'Comércio local', singular: 'Estabelecimento', icon: 'store', group: 'Oportunidades',
-    orderBy: "CASE status WHEN 'pending' THEN 0 ELSE 1 END, name ASC", search: ['name', 'category', 'description'],
-    fields: [
-      { name: 'name', label: 'Nome', type: 'text', required: true, list: true },
-      { name: 'logo', label: 'Logotipo ou fotografia', type: 'image' },
-      { name: 'category', label: 'Categoria', type: 'text', required: true, list: true, suggest: true },
-      { name: 'description', label: 'Descrição', type: 'textarea' },
-      { name: 'phone', label: 'Telefone', type: 'phone' },
-      { name: 'whatsapp', label: 'WhatsApp', type: 'phone' },
-      { name: 'address', label: 'Endereço', type: 'text' },
-      { name: 'hours', label: 'Horário de funcionamento', type: 'text' },
-      { name: 'instagram', label: 'Instagram (URL)', type: 'url' },
-      { name: 'facebook', label: 'Facebook (URL)', type: 'url' },
-      { name: 'website', label: 'Site', type: 'url' },
-      { name: 'lat', label: 'Latitude', type: 'number' },
-      { name: 'lng', label: 'Longitude', type: 'number' },
-      { name: 'owner_contact', label: 'Contato do solicitante (interno)', type: 'text', help: 'Não é exibido no site.' },
-      { name: 'status', label: 'Situação', type: 'select', default: 'approved', list: true,
-        options: opt([['pending', 'Aguardando aprovação'], ['approved', 'Aprovado'], ['rejected', 'Recusado']]) },
-    ],
-  },
-  {
-    key: 'places', table: 'places', label: 'Mapa da cidade', singular: 'Local', icon: 'map', group: 'Conteúdo',
-    orderBy: 'category, name', search: ['name', 'description', 'address'],
-    fields: [
-      { name: 'name', label: 'Nome', type: 'text', required: true, list: true },
-      { name: 'category', label: 'Categoria', type: 'select', options: PLACE_CATEGORIES, required: true, list: true },
-      { name: 'description', label: 'Descrição', type: 'textarea' },
-      { name: 'address', label: 'Endereço', type: 'text' },
-      { name: 'lat', label: 'Latitude', type: 'number', required: true, help: 'Dica: clique com o botão direito no Google Maps para copiar as coordenadas.' },
-      { name: 'lng', label: 'Longitude', type: 'number', required: true },
-      { name: 'photo', label: 'Fotografia', type: 'image' },
-      { name: 'status', label: 'Situação', type: 'select', options: STATUS_PUB, default: 'published', list: true },
-    ],
-  },
-  {
     key: 'gallery', table: 'gallery', label: 'Galeria de fotos', singular: 'Foto', fem: true, icon: 'image', group: 'Conteúdo',
     orderBy: 'sort ASC, id DESC', sortable: true, search: ['title', 'album'],
     fields: [
@@ -269,19 +148,6 @@ const MODULES = [
       { name: 'file', label: 'Arquivo', type: 'file', required: true },
       { name: 'category', label: 'Categoria', type: 'text', list: true, suggest: true },
       { name: 'description', label: 'Descrição', type: 'textarea' },
-      { name: 'status', label: 'Situação', type: 'select', options: STATUS_PUB, default: 'published', list: true },
-    ],
-  },
-  {
-    key: 'social', table: 'social_posts', label: 'Redes sociais', singular: 'Publicação', fem: true, icon: 'share', group: 'Conteúdo',
-    orderBy: 'sort ASC, id DESC', sortable: true, search: ['title'],
-    fields: [
-      { name: 'platform', label: 'Plataforma', type: 'select', required: true, list: true,
-        options: opt([['instagram', 'Instagram'], ['youtube', 'YouTube'], ['facebook', 'Facebook'], ['tiktok', 'TikTok']]) },
-      { name: 'kind', label: 'Tipo', type: 'select', options: opt([['post', 'Publicação'], ['video', 'Vídeo']]) },
-      { name: 'title', label: 'Título / legenda', type: 'text', required: true, list: true },
-      { name: 'url', label: 'Link da publicação', type: 'url', required: true },
-      { name: 'thumbnail', label: 'Imagem de capa', type: 'image', help: 'Vídeos do YouTube usam a miniatura automaticamente.' },
       { name: 'status', label: 'Situação', type: 'select', options: STATUS_PUB, default: 'published', list: true },
     ],
   },
@@ -342,7 +208,7 @@ const ROLES = {
 
 const ACTIONS = ['view', 'create', 'edit', 'delete', 'publish'];
 const SYSTEM_PERMS = ['customize', 'media', 'users', 'settings', 'audit'];
-const CONTENT_KEYS = ['news', 'mandate', 'jobs', 'job_sources', 'courses', 'course_sources', 'businesses', 'places', 'gallery', 'documents', 'social', 'links', 'pages'];
+const CONTENT_KEYS = ['news', 'mandate', 'gallery', 'documents', 'links', 'pages'];
 
 function roleDefaults(role) {
   const perms = {};
@@ -355,7 +221,6 @@ function roleDefaults(role) {
     perms.media = full;
   } else if (role === 'attendant') {
     perms.tickets = ['view', 'edit'];
-    perms.businesses = ['view'];
   } else {
     // collaborator: drafts news by default; admin may grant more per module
     perms.news = ['view', 'create', 'edit'];
@@ -366,6 +231,6 @@ function roleDefaults(role) {
 
 module.exports = {
   MODULES, ROLES, ACTIONS, SYSTEM_PERMS, roleDefaults,
-  TICKET_TYPES, TICKET_STATUS, MANDATE_TYPES, MANDATE_STATUS, PLACE_CATEGORIES, EVG_THEMES,
+  TICKET_TYPES, TICKET_STATUS, MANDATE_TYPES, MANDATE_STATUS,
   moduleByKey: (k) => MODULES.find((m) => m.key === k),
 };

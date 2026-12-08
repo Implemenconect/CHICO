@@ -6,7 +6,7 @@ import {
 /** Icon shown next to each menu label, guessed from the destination. */
 const NAV_ICONS = [
   [/^\/$/, 'home'], [/^\/quem-sou/, 'user'], [/^\/noticias/, 'newspaper'], [/^\/mandato/, 'landmark'],
-  [/^\/denuncias/, 'chat'], [/^\/redes/, 'share'], [/^\/fale-comigo/, 'phone'], [/^\/servicos/, 'grid'],
+  [/^\/denuncias/, 'chat'], [/^\/fale-comigo/, 'phone'], [/^\/servicos/, 'grid'],
 ];
 const navIcon = (url) => (NAV_ICONS.find(([re]) => re.test(url || '')) || [, 'chevron'])[1];
 

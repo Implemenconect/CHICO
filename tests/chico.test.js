@@ -53,7 +53,9 @@ test('portal defaults carry the Chico KGL identity and home order of the layout'
   assert.equal(s.identity.city, 'Rio Verde');
   assert.equal(s.identity.logoFooter, '/uploads/logo-branco.webp');
   const on = s.home.sections.filter((x) => x.enabled).map((x) => x.key);
-  assert.deepEqual(on, ['shortcuts', 'about', 'news', 'cta', 'social']);
+  assert.deepEqual(on, ['shortcuts', 'about', 'news', 'cta']);
+  assert.equal(s.map, undefined);
+  assert.equal(s.social.instagramFeed, undefined);
 });
 
 test('fresh install ships the sourced biography and news, with source links', async () => {
@@ -70,7 +72,7 @@ test('fresh install ships the sourced biography and news, with source links', as
 test('menu items nest under their parent; the Mandato submenu lists the mandate types', async () => {
   const { json } = await call('GET', '/api/site', { auth: false });
   const labels = json.data.menu.map((m) => m.label);
-  assert.deepEqual(labels, ['Início', 'Biografia', 'Notícias', 'Mandato', 'Denúncias e Sugestões', 'Redes Sociais', 'Contato']);
+  assert.deepEqual(labels, ['Início', 'Biografia', 'Notícias', 'Mandato', 'Denúncias e Sugestões', 'Contato']);
   const mandato = json.data.menu.find((m) => m.label === 'Mandato');
   assert.deepEqual(mandato.children.map((c) => c.url), [
     '/mandato?type=projeto', '/mandato?type=requerimento', '/mandato?type=indicacao',
@@ -135,4 +137,35 @@ test('old yellow saved in the theme is upgraded to the logo yellow; a custom col
   assert.equal(settings.migrateAccent(), 0);
   run("UPDATE settings SET draft = published WHERE key = 'site'");
   assert.ok(get("SELECT key FROM settings WHERE key = 'site'"));
+});
+
+test('settings saved before the cleanup lose the map, Instagram feed and retired home sections', () => {
+  const settings = require('../server/settings');
+  const { run } = require('../server/db');
+  const base = settings.read('published');
+  const legacy = {
+    ...base,
+    map: { centerLat: 1, centerLng: 2, zoom: 10 },
+    social: { ...base.social, instagramFeed: 'https://www.instagram.com/chicokgl/' },
+    home: { sections: [{ key: 'jobs', enabled: true }, { key: 'news', enabled: true, title: 'Notícias' }, { key: 'social', enabled: true }] },
+  };
+  run("UPDATE settings SET published = ? WHERE key = 'site'", JSON.stringify(legacy));
+  const read = settings.read('published');
+  assert.deepEqual(read.home.sections.map((x) => x.key), ['news']);
+  assert.equal(read.map, undefined);
+  assert.equal(read.social.instagramFeed, undefined);
+  assert.equal(read.social.instagram, base.social.instagram);
+  run("UPDATE settings SET published = draft WHERE key = 'site'");
+});
+
+test('menu items and shortcuts pointing to retired pages are taken out at startup', () => {
+  const { removeRetiredLinks } = require('../server/seed');
+  const { run, all } = require('../server/db');
+  run("INSERT INTO menu_items (label, url, active, sort) VALUES ('Redes Sociais', '/redes', 1, 99), ('Mapa', '/mapa/', 1, 98), ('Vagas', '/empregos?x=1', 1, 97)");
+  run("INSERT INTO shortcuts (title, icon, url, active, sort) VALUES ('Cursos', 'graduation', '/cursos', 1, 99), ('Notícias', 'newspaper', '/noticias', 1, 98)");
+  assert.equal(removeRetiredLinks(), 4);
+  const urls = [...all('SELECT url FROM menu_items'), ...all('SELECT url FROM shortcuts')].map((r) => r.url);
+  for (const u of ['/redes', '/mapa/', '/empregos?x=1', '/cursos']) assert.ok(!urls.includes(u), u);
+  assert.ok(urls.includes('/noticias'));
+  assert.equal(removeRetiredLinks(), 0);
 });

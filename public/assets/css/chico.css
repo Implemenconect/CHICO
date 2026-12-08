@@ -207,13 +207,8 @@
   .report-card { min-height: 5.5rem; }
 }
 
-/* ---------- "Nas redes" ---------- */
+/* ---------- Dark sections ---------- */
 .section.dark { background: var(--ink-deep); }
-.ig-feed { background: var(--navy); }
-.ig-frame { position: relative; }
-.ig-frame::before { content: 'Carregando publicações do Instagram…'; position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; text-align: center; color: var(--muted); font-size: .9rem; }
-.ig-frame iframe { position: relative; }
-.ig-id { min-height: 2.75rem; }
 
 /* ---------- Footer ---------- */
 .site-footer { background: var(--ink-deep); color: var(--muted); padding: 2.75rem 0 1.5rem; font-size: .92rem; }

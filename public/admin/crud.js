@@ -37,9 +37,7 @@ export async function listView(main, mod, params) {
   render(main, html`
     <div class="card-h"><div><h1>${mod.label}</h1><p class="muted" style="margin:0">${meta.total} registro(s)${mod.sortable ? ' · arraste ⋮⋮ para reordenar' : ''}</p></div>
       <div class="row">
-        ${['jobs', 'job_sources'].includes(mod.key) && can('jobs', 'edit') ? html`<button type="button" class="btn" data-sine>${ic('download')} Sincronizar SINE agora</button>` : ''}
         ${mod.key === 'mandate' && can('mandate', 'edit') ? html`<button type="button" class="btn" data-proleis>${ic('download')} Buscar projetos no ProLeis</button>` : ''}
-        ${['courses', 'course_sources'].includes(mod.key) && can('courses', 'edit') ? html`<button type="button" class="btn" data-evg>${ic('download')} Atualizar cursos agora</button>` : ''}
         ${mod.key === 'tickets' ? html`<a class="btn" href="/api/admin/tickets/export.csv${qs({ status: params.status, type: params.type })}">${ic('download')} Exportar relatório (CSV)</a>` : ''}
         ${canCreate ? html`<a class="btn btn-yellow" href="#/m/${mod.key}/novo">${ic('sparkle')} ${mod.fem ? 'Nova' : 'Novo'} ${mod.singular.toLowerCase()}</a>` : ''}
       </div></div>
@@ -60,31 +58,12 @@ export async function listView(main, mod, params) {
   main.querySelectorAll('[data-filter]').forEach((s) => s.addEventListener('change', () => go({ ...params, [s.dataset.filter]: s.value, page: '' })));
   main.querySelectorAll('tr[data-href]').forEach((tr) => tr.addEventListener('click', () => { location.hash = tr.dataset.href; }));
   if (mod.sortable && modPerm(mod, 'edit')) wireReorder(main, mod);
-  main.querySelector('[data-evg]')?.addEventListener('click', async (e) => {
-    e.target.disabled = true;
-    toast('Buscando cursos na Escola Virtual.Gov…');
-    try {
-      const { data: results } = await aapi('/courses/sync', { method: 'POST' });
-      const failed = results.filter((r) => !r.ok);
-      toast(failed.length ? failed.map((r) => `${r.theme}: ${r.status}`).join(' · ') : `Cursos atualizados (${results.length} temas).`, failed.length > 0);
-      listView(main, mod, params);
-    } catch (err) { toast(err.message, true); e.target.disabled = false; }
-  });
   main.querySelector('[data-proleis]')?.addEventListener('click', async (e) => {
     e.target.disabled = true;
     toast('Consultando o ProLeis da Câmara…');
     try {
       const { data: r } = await aapi('/proleis/sync', { method: 'POST' });
       toast(r.status, !r.ok);
-      listView(main, mod, params);
-    } catch (err) { toast(err.message, true); e.target.disabled = false; }
-  });
-  main.querySelector('[data-sine]')?.addEventListener('click', async (e) => {
-    e.target.disabled = true;
-    toast('Lendo as páginas do SINE…');
-    try {
-      const { data: results } = await aapi('/sine/sync', { method: 'POST' });
-      toast(results.map((r) => `${r.city}: ${r.status}`).join(' · '), results.some((r) => !r.ok));
       listView(main, mod, params);
     } catch (err) { toast(err.message, true); e.target.disabled = false; }
   });

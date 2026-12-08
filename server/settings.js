@@ -34,7 +34,6 @@ const DEFAULTS = {
     photo: '/uploads/chico-retrato.webp',
     showBackground: false,
     showPhoto: true,
-    showMap: false,
     primaryButton: { label: 'Acompanhe o mandato', url: '/mandato' },
     secondaryButton: { label: 'Fazer denúncia', url: '/denuncias' },
   },
@@ -50,22 +49,16 @@ const DEFAULTS = {
     phone: '', whatsapp: '', email: '', address: '', hours: '', mapsUrl: '',
     whatsappMessage: 'Olá, vereador! Vim pelo portal e gostaria de falar sobre…',
   },
-  social: { instagram: 'https://www.instagram.com/chicokgl/', facebook: 'https://www.facebook.com/chicokgl/', youtube: '', tiktok: '', x: '', instagramFeed: 'https://www.instagram.com/chicokgl/' },
+  social: { instagram: 'https://www.instagram.com/chicokgl/', facebook: 'https://www.facebook.com/chicokgl/', youtube: '', tiktok: '', x: '' },
   home: {
     sections: [
       { key: 'shortcuts', enabled: true, title: 'Acompanhe o mandato', subtitle: '' },
       { key: 'about', enabled: true, title: 'Sobre o Vereador', subtitle: '' },
       { key: 'news', enabled: true, title: 'Últimas Notícias', subtitle: '' },
       { key: 'cta', enabled: true, title: 'Denúncias e Sugestões', subtitle: 'Viu algum problema na sua rua, bairro ou na cidade? Envie sua denúncia de forma segura e anônima, ou faça sugestões para melhorias.' },
-      { key: 'social', enabled: true, title: 'Nas redes', subtitle: 'Acompanhe o dia a dia do mandato' },
       { key: 'mandate', enabled: false, title: 'Ação em destaque', subtitle: 'O trabalho do mandato na prática' },
-      { key: 'map', enabled: false, title: 'Mapa da cidade', subtitle: 'Escolas, saúde, praças, obras e serviços' },
-      { key: 'jobs', enabled: false, title: 'Vagas de emprego', subtitle: 'Oportunidades abertas na região, atualizadas pelo SINE' },
-      { key: 'courses', enabled: false, title: 'Cursos gratuitos', subtitle: 'Capacitação on-line com certificado' },
-      { key: 'businesses', enabled: false, title: 'Compre na cidade', subtitle: 'Valorize o comércio local' },
     ],
   },
-  map: { centerLat: -17.7923, centerLng: -50.9192, zoom: 13 },
   footer: { text: 'Mandato do vereador Chico KGL na Câmara Municipal de Rio Verde – GO.', showLinks: false },
   seo: {
     title: 'Vereador Chico KGL — Rio Verde (GO)',
@@ -91,44 +84,24 @@ function deepMerge(base, over) {
   return out;
 }
 
+const KNOWN_SECTIONS = new Set(DEFAULTS.home.sections.map((x) => x.key));
+
+/** Saved settings may still carry parts removed from the portal (map, jobs, Instagram feed…): drop them. */
+function withKnownSections(s) {
+  const sections = Array.isArray(s.home?.sections) ? s.home.sections.filter((x) => x && KNOWN_SECTIONS.has(x.key)) : DEFAULTS.home.sections;
+  const { map: _map, ...rest } = s;
+  const { instagramFeed: _feed, ...social } = s.social || {};
+  return { ...rest, social, home: { ...s.home, sections } };
+}
+
 function read(which = 'published') {
   const row = get('SELECT * FROM settings WHERE key = ?', SETTINGS_KEY);
   if (!row) return structuredClone(DEFAULTS);
-  try { return deepMerge(DEFAULTS, JSON.parse(row[which === 'draft' ? 'draft' : 'published'])); } catch { return structuredClone(DEFAULTS); }
+  try { return withKnownSections(deepMerge(DEFAULTS, JSON.parse(row[which === 'draft' ? 'draft' : 'published']))); } catch { return structuredClone(DEFAULTS); }
 }
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const FONTS = ['Plus Jakarta Sans', 'Inter', 'Manrope', 'Sora', 'Montserrat', 'Nunito Sans'];
-
-const IG_USER = /^[A-Za-z0-9._]{1,30}$/;
-const IG_RESERVED = new Set(['p', 'reel', 'reels', 'explore', 'stories', 'accounts', 'tv']);
-
-/**
- * Normalize the Instagram profile used for the automatic feed.
- * Accepts "https://instagram.com/user", "instagram.com/user/?hl=pt", "@user" or "user";
- * returns "https://www.instagram.com/user/" or '' (empty input).
- */
-function instagramProfile(value) {
-  const v = String(value || '').trim();
-  if (!v) return '';
-  const m = v.match(/^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/([^/?#]+)/i) || v.match(/^@?([^/?#\s]+)$/);
-  const user = m && m[1].replace(/^@/, '');
-  if (!user || !IG_USER.test(user) || IG_RESERVED.has(user.toLowerCase())) {
-    throw new ValidationError('Link do perfil do Instagram inválido. Use, por exemplo, https://www.instagram.com/seuperfil');
-  }
-  return `https://www.instagram.com/${user}/`;
-}
-
-/**
- * The old combined "opportunities" home section became two sections ("jobs" and "courses").
- * Replace it in place, keeping its position and on/off state.
- */
-function splitLegacySections(sections) {
-  const byKey = Object.fromEntries(DEFAULTS.home.sections.map((d) => [d.key, d]));
-  return sections.flatMap((x) => (x && x.key === 'opportunities'
-    ? [{ ...byKey.jobs, enabled: !!x.enabled }, { ...byKey.courses, enabled: !!x.enabled }]
-    : [x]));
-}
 
 /** Validate/sanitize a full settings object coming from the admin. */
 function sanitize(input) {
@@ -151,7 +124,7 @@ function sanitize(input) {
   out.hero = {
     title: txt(h.title, 120), highlight: txt(h.highlight, 120), subtitle: txt(h.subtitle, 400),
     background: url(h.background), backgroundMobile: url(h.backgroundMobile), photo: url(h.photo),
-    showBackground: !!h.showBackground, showPhoto: !!h.showPhoto, showMap: !!h.showMap,
+    showBackground: !!h.showBackground, showPhoto: !!h.showPhoto,
     primaryButton: { label: txt(h.primaryButton.label, 40), url: url(h.primaryButton.url) },
     secondaryButton: { label: txt(h.secondaryButton.label, 40), url: url(h.secondaryButton.url) },
   };
@@ -166,21 +139,14 @@ function sanitize(input) {
   };
 
   for (const k of Object.keys(DEFAULTS.contact)) out.contact[k] = k === 'mapsUrl' ? url(s.contact[k]) : txt(s.contact[k], 300);
-  for (const k of Object.keys(DEFAULTS.social)) if (k !== 'instagramFeed') out.social[k] = url(s.social[k]);
-  out.social.instagramFeed = instagramProfile(s.social.instagramFeed);
+  for (const k of Object.keys(DEFAULTS.social)) out.social[k] = url(s.social[k]);
 
-  const known = new Set(DEFAULTS.home.sections.map((x) => x.key));
   const seen = new Set();
-  out.home.sections = splitLegacySections(Array.isArray(s.home.sections) ? s.home.sections : [])
-    .filter((x) => known.has(x.key) && !seen.has(x.key) && seen.add(x.key))
+  out.home.sections = (Array.isArray(s.home.sections) ? s.home.sections : [])
+    .filter((x) => x && KNOWN_SECTIONS.has(x.key) && !seen.has(x.key) && seen.add(x.key))
     .map((x) => ({ key: x.key, enabled: !!x.enabled, title: txt(x.title, 120), subtitle: txt(x.subtitle, 300) }));
   DEFAULTS.home.sections.forEach((d) => { if (!seen.has(d.key)) out.home.sections.push({ ...d }); });
 
-  out.map = {
-    centerLat: Number(s.map.centerLat) || DEFAULTS.map.centerLat,
-    centerLng: Number(s.map.centerLng) || DEFAULTS.map.centerLng,
-    zoom: Math.min(Math.max(Number(s.map.zoom) || 14, 3), 19),
-  };
   out.footer = { text: txt(s.footer.text, 400), showLinks: !!s.footer.showLinks };
   out.seo = {
     title: txt(s.seo.title, 120), description: txt(s.seo.description, 300), keywords: txt(s.seo.keywords, 300),
