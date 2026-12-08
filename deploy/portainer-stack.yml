@@ -1,0 +1,170 @@
+# Stack Swarm do Portainer — Portal do Vereador
+# Portainer > Stacks > Add stack > Repository
+#   URL: https://github.com/<usuario>/<repositorio-do-chico>  ·  Reference: refs/heads/main
+#   Compose path: deploy/portainer-stack.yml
+#
+# Sem imagem própria: usa a imagem oficial do Node e, a cada início do container, baixa o código
+# do GitHub (repositório público, branch GIT_REF), instala as dependências e sobe o portal.
+# Atualização automática: a cada UPDATE_CHECK_SECONDS (padrão 300 s) o container consulta o último
+# commit do GIT_REF; se mudou, prepara a versão nova com o site no ar e troca o processo em ~1 s,
+# sem reiniciar o container. Não precisa redeploy após push. www.DOMAIN redireciona para DOMAIN.
+# (Um "Pull and redeploy" sem mudança neste arquivo não reinicia o container no Swarm.)
+#
+# Banco de dados: SQLite embutido, sobe nesta mesma stack (volume portal_data). Sem senha de banco.
+# Senha temporária do painel: ADMIN_PASSWORD vazio => gerada na 1ª subida e gravada em
+# /app/data/CREDENCIAIS-INICIAIS.txt (Portainer > container > Console: cat /app/data/CREDENCIAIS-INICIAIS.txt).
+version: "3.8"
+
+services:
+  portal:
+    image: node:24-bookworm-slim
+    working_dir: /app/src
+    environment:
+      NODE_ENV: production
+      NODE_NO_WARNINGS: 1
+      PORT: 3000
+      DATA_DIR: /app/data
+      TRUST_PROXY: 1
+      GIT_REPO: ${GIT_REPO:?Defina GIT_REPO com usuario/repositorio do GitHub}
+      GIT_REF: ${GIT_REF:-main}
+      UPDATE_CHECK_SECONDS: ${UPDATE_CHECK_SECONDS:-300}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@portal.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SEED_DEMO: 0
+      # Projetos de lei do vereador no ProLeis da Câmara (224 = Francisco Grimaldi de Lima)
+      PROLEIS_SYNC: ${PROLEIS_SYNC:-1}
+      PROLEIS_AUTOR: ${PROLEIS_AUTOR:-224}
+      # Cloudflare R2 — preencha no Portainer (Environment variables)
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        latest() {
+          node -e "fetch('https://api.github.com/repos/'+process.env.GIT_REPO+'/commits/'+process.env.GIT_REF,{headers:{'user-agent':'portal-deploy','accept':'application/vnd.github.sha'}}).then(r=>r.ok?r.text():'').then(t=>process.stdout.write(/^[0-9a-f]{40}$$/.test(t.trim())?t.trim():'')).catch(()=>{})"
+        }
+        # Prepara uma versão em /app/next (download + npm ci) sem mexer no site que está no ar.
+        prepare() {
+          rm -rf /app/next && mkdir -p /app/next &&
+          REF="$$1" node -e "fetch('https://codeload.github.com/'+process.env.GIT_REPO+'/tar.gz/'+process.env.REF).then(r=>{if(!r.ok)throw new Error('GitHub HTTP '+r.status);return r.arrayBuffer()}).then(b=>process.stdout.write(Buffer.from(b))).catch(e=>{console.error(e.message);process.exit(1)})" > /tmp/src.tgz &&
+          tar -xzf /tmp/src.tgz -C /app/next --strip-components=1 &&
+          (cd /app/next && npm ci --omit=dev --no-audit --no-fund)
+        }
+        # Troca o código em /app/src pela versão preparada só movendo pastas (instantâneo),
+        # preservando o volume de uploads. A versão antiga vai para /app/old e é apagada depois.
+        swap() {
+          rm -rf /app/old && mkdir -p /app/old/public /app/src/public
+          for f in /app/src/* /app/src/.??*; do [ -e "$$f" ] && [ "$${f##*/}" != public ] && mv "$$f" /app/old/; done
+          for f in /app/src/public/* /app/src/public/.??*; do [ -e "$$f" ] && [ "$${f##*/}" != uploads ] && mv "$$f" /app/old/public/; done
+          for f in /app/next/* /app/next/.??*; do [ -e "$$f" ] && [ "$${f##*/}" != public ] && mv "$$f" /app/src/; done
+          for f in /app/next/public/* /app/next/public/.??*; do
+            [ -e "$$f" ] || continue
+            if [ "$${f##*/}" = uploads ]; then cp -a "$$f"/. /app/src/public/uploads/; else mv "$$f" /app/src/public/; fi
+          done
+          rm -rf /app/next
+          return 0
+        }
+        mkdir -p /app/src /app/data /app/backups
+        SHA=$$(latest)
+        REF=$${SHA:-refs/heads/$$GIT_REF}
+        echo "[deploy] baixando $$GIT_REPO@$$REF"
+        prepare "$$REF"
+        swap
+        echo "$$SHA" > /app/current.sha
+        rm -f /app/next.ready
+        trap 'kill -TERM $$(cat /app/app.pid) 2>/dev/null; exit 0' TERM INT
+        # Atualização sem derrubar o site: a versão nova é preparada com o portal no ar e só então
+        # o processo é trocado (alguns segundos), sem reiniciar o container.
+        if [ -n "$$SHA" ]; then
+          ( while sleep "$$UPDATE_CHECK_SECONDS"; do
+              NEW=$$(latest)
+              [ -n "$$NEW" ] && [ "$$NEW" != "$$(cat /app/current.sha)" ] && [ ! -f /app/next.ready ] || continue
+              echo "[deploy] nova versão $$NEW no GitHub; preparando com o site no ar"
+              if prepare "$$NEW"; then
+                echo "$$NEW" > /app/next.sha && touch /app/next.ready
+                kill -TERM "$$(cat /app/app.pid)"
+              else
+                echo "[deploy] falha ao preparar $$NEW; mantendo a versão atual"
+              fi
+            done ) &
+        fi
+        while true; do
+          echo "[deploy] iniciando o portal ($$(cat /app/current.sha))"
+          node server/index.js &
+          echo $$! > /app/app.pid
+          ( rm -rf /app/old ) &
+          CODE=0
+          wait "$$(cat /app/app.pid)" || CODE=$$?
+          if [ -f /app/next.ready ]; then
+            swap
+            mv /app/next.sha /app/current.sha
+            rm -f /app/next.ready
+            echo "[deploy] atualizado para $$(cat /app/current.sha)"
+            continue
+          fi
+          exit $$CODE
+        done
+    volumes:
+      - portal_data:/app/data
+      - portal_backups:/app/backups
+      - portal_uploads:/app/src/public/uploads
+    networks:
+      - traefik_public
+    # O Traefik deste servidor lê os rótulos dos CONTAINERS (provider docker), por isso eles
+    # ficam aqui e também em deploy.labels (para um Traefik em modo Swarm).
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik_public
+      - traefik.http.routers.chico-kgl.rule=Host(`${DOMAIN:-portal.exemplo.com.br}`)
+      - traefik.http.routers.chico-kgl.entrypoints=websecure
+      - traefik.http.routers.chico-kgl.tls.certresolver=letsencrypt
+      - traefik.http.services.chico-kgl.loadbalancer.server.port=3000
+      - traefik.http.routers.chico-kgl-www.rule=Host(`www.${DOMAIN:-portal.exemplo.com.br}`)
+      - traefik.http.routers.chico-kgl-www.entrypoints=websecure
+      - traefik.http.routers.chico-kgl-www.tls.certresolver=letsencrypt
+      - traefik.http.routers.chico-kgl-www.middlewares=chico-kgl-www
+      - traefik.http.routers.chico-kgl-www.service=chico-kgl
+      - traefik.http.middlewares.chico-kgl-www.redirectregex.regex=^https?://www.(.+)
+      - traefik.http.middlewares.chico-kgl-www.redirectregex.replacement=https://$${1}
+      - traefik.http.middlewares.chico-kgl-www.redirectregex.permanent=true
+    deploy:
+      replicas: 1  # SQLite: uma réplica só
+      restart_policy:
+        condition: any
+        delay: 10s
+      update_config:
+        order: stop-first
+      labels:
+        - traefik.enable=true
+        - traefik.docker.network=traefik_public
+        - traefik.http.routers.chico-kgl.rule=Host(`${DOMAIN:-portal.exemplo.com.br}`)
+        - traefik.http.routers.chico-kgl.entrypoints=websecure
+        - traefik.http.routers.chico-kgl.tls.certresolver=letsencrypt
+        - traefik.http.services.chico-kgl.loadbalancer.server.port=3000
+        - traefik.http.routers.chico-kgl-www.rule=Host(`www.${DOMAIN:-portal.exemplo.com.br}`)
+        - traefik.http.routers.chico-kgl-www.entrypoints=websecure
+        - traefik.http.routers.chico-kgl-www.tls.certresolver=letsencrypt
+        - traefik.http.routers.chico-kgl-www.middlewares=chico-kgl-www
+        - traefik.http.routers.chico-kgl-www.service=chico-kgl
+        - traefik.http.middlewares.chico-kgl-www.redirectregex.regex=^https?://www.(.+)
+        - traefik.http.middlewares.chico-kgl-www.redirectregex.replacement=https://$${1}
+        - traefik.http.middlewares.chico-kgl-www.redirectregex.permanent=true
+
+volumes:
+  portal_data:
+  portal_backups:
+  portal_uploads:
+
+networks:
+  traefik_public:
+    external: true

@@ -1,0 +1,122 @@
+'use strict';
+/**
+ * API tests for the Chico KGL layout: home banners, nested menu (Mandato ▾),
+ * the "sugestão" ticket type and the portal defaults. Runs against a throwaway database.
+ */
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'portal-chico-'));
+process.env.DATA_DIR = TMP;
+process.env.ADMIN_EMAIL = 'admin@teste.local';
+process.env.ADMIN_PASSWORD = 'Teste12345';
+process.env.SEED_DEMO = '0';
+
+const app = require('../server/index.js');
+const { seedIfEmpty } = require('../server/seed.js');
+
+let server;
+let base;
+let cookie = '';
+
+async function call(method, url, { body, form, auth = true } = {}) {
+  const h = { 'X-Requested-With': 'portal' };
+  if (auth && cookie) h.Cookie = cookie;
+  let payload;
+  if (form) payload = form;
+  else if (body !== undefined) { h['Content-Type'] = 'application/json'; payload = JSON.stringify(body); }
+  const res = await fetch(base + url, { method, headers: h, body: payload });
+  const set = res.headers.get('set-cookie');
+  if (set && set.startsWith('pv_session=')) cookie = set.split(';')[0];
+  return { status: res.status, json: await res.json().catch(() => null) };
+}
+
+before(async () => {
+  seedIfEmpty();
+  server = app.listen(0);
+  await new Promise((r) => server.once('listening', r));
+  base = `http://127.0.0.1:${server.address().port}`;
+  const r = await call('POST', '/api/admin/auth/login', { body: { email: 'admin@teste.local', password: 'Teste12345' } });
+  assert.equal(r.status, 200);
+});
+
+after(() => { server.close(); });
+
+test('portal defaults carry the Chico KGL identity and home order of the layout', async () => {
+  const { json } = await call('GET', '/api/site', { auth: false });
+  const s = json.data.settings;
+  assert.equal(s.identity.councilorName, 'Chico KGL');
+  assert.equal(s.identity.city, 'Rio Verde');
+  assert.equal(s.identity.logoFooter, '/uploads/logo-branco.webp');
+  const on = s.home.sections.filter((x) => x.enabled).map((x) => x.key);
+  assert.deepEqual(on, ['shortcuts', 'about', 'news', 'cta', 'social']);
+});
+
+test('fresh install ships the sourced biography and news, with source links', async () => {
+  const { json } = await call('GET', '/api/site', { auth: false });
+  assert.ok(json.data.settings.about.timeline.length >= 8);
+  assert.match(json.data.settings.about.trajectory, /37\.048/);
+  const news = await call('GET', '/api/news', { auth: false });
+  const honra = news.json.data.find((n) => /Honra ao Mérito/.test(n.title));
+  assert.ok(honra, 'sourced news item must be published');
+  const full = await call('GET', `/api/news/${honra.slug}`, { auth: false });
+  assert.match(full.json.data.item.content, /href="https:\/\/rioverde\.go\.leg\.br\//);
+});
+
+test('menu items nest under their parent; the Mandato submenu lists the mandate types', async () => {
+  const { json } = await call('GET', '/api/site', { auth: false });
+  const labels = json.data.menu.map((m) => m.label);
+  assert.deepEqual(labels, ['Início', 'Biografia', 'Notícias', 'Mandato', 'Denúncias e Sugestões', 'Redes Sociais', 'Contato']);
+  const mandato = json.data.menu.find((m) => m.label === 'Mandato');
+  assert.deepEqual(mandato.children.map((c) => c.url), [
+    '/mandato?type=projeto', '/mandato?type=requerimento', '/mandato?type=indicacao',
+    '/mandato?type=fiscalizacao', '/mandato?type=resultado', '/mandato',
+  ]);
+  assert.ok(json.data.menu.every((m) => !('parent' in m)), 'internal parent field is not exposed');
+});
+
+test('an item whose parent does not exist stays in the main menu', async () => {
+  const r = await call('POST', '/api/admin/m/menu', { body: { label: 'Galeria', url: '/galeria', parent: 'Inexistente', active: 1 } });
+  assert.equal(r.status, 201);
+  const { json } = await call('GET', '/api/site', { auth: false });
+  const item = json.data.menu.find((m) => m.label === 'Galeria');
+  assert.ok(item, 'orphan item shown at top level');
+  assert.deepEqual(item.children, []);
+});
+
+test('home returns only active banners with an image, in panel order', async () => {
+  const mk = (body) => call('POST', '/api/admin/m/banners', { body });
+  assert.equal((await mk({ title: 'Primeiro', image: '/uploads/demo/obra.svg', url: '/mandato', active: 1 })).status, 201);
+  assert.equal((await mk({ title: 'Inativo', image: '/uploads/demo/praca.svg', active: 0 })).status, 201);
+  assert.equal((await mk({ title: 'Segundo', image: '/uploads/demo/saude.svg', image_mobile: '/uploads/demo/praca.svg', active: 1 })).status, 201);
+  const { json } = await call('GET', '/api/home', { auth: false });
+  assert.deepEqual(json.data.banners.map((b) => b.title), ['Primeiro', 'Segundo']);
+  assert.equal(json.data.banners[1].image_mobile, '/uploads/demo/praca.svg');
+});
+
+test('a banner without artwork is rejected', async () => {
+  const r = await call('POST', '/api/admin/m/banners', { body: { title: 'Sem imagem', active: 1 } });
+  assert.equal(r.status, 400);
+});
+
+test('banner links refuse javascript: URLs', async () => {
+  const r = await call('POST', '/api/admin/m/banners', { body: { title: 'XSS', image: '/uploads/demo/obra.svg', url: 'javascript:alert(1)', active: 1 } });
+  assert.equal(r.status, 400);
+});
+
+test('citizens can send a suggestion and track it', async () => {
+  const site = await call('GET', '/api/site', { auth: false });
+  assert.ok(site.json.data.ticketTypes.some((t) => t.value === 'sugestao'));
+  const form = new FormData();
+  form.set('anonymous', '1');
+  form.set('type', 'sugestao');
+  form.set('description', 'Sugiro instalar mais bancos e sombra na praça do bairro.');
+  const r = await call('POST', '/api/tickets', { form, auth: false });
+  assert.equal(r.status, 201);
+  const t = await call('GET', `/api/tickets/track?protocol=${r.json.data.protocol}&code=${r.json.data.code}`, { auth: false });
+  assert.equal(t.status, 200);
+  assert.equal(t.json.data.type, 'sugestao');
+});
