@@ -21,7 +21,7 @@ const DEFAULTS = {
     photo: '/uploads/chico-retrato.webp',
   },
   theme: {
-    primary: '#0B2566', secondary: '#123A8C', accent: '#FFC20E', text: '#FFFFFF', muted: '#B9C6E4',
+    primary: '#0B2566', secondary: '#123A8C', accent: '#FDD020', text: '#FFFFFF', muted: '#B9C6E4',
     font: 'Plus Jakarta Sans', radius: 12,
   },
   announcement: { enabled: false, text: '', url: '' },
@@ -203,10 +203,32 @@ function publish() {
   run("UPDATE settings SET published = draft, published_at = datetime('now') WHERE key = ?", SETTINGS_KEY);
 }
 
+const OLD_ACCENT = '#FFC20E';
+
+/**
+ * One-time upgrade: portals still using the original yellow get the logo's yellow
+ * (draft and published). A color picked in the panel is left alone.
+ * @returns {number} how many versions (draft/published) were changed
+ */
+function migrateAccent() {
+  const row = get('SELECT draft, published FROM settings WHERE key = ?', SETTINGS_KEY);
+  if (!row) return 0;
+  let changed = 0;
+  for (const col of ['draft', 'published']) {
+    let data;
+    try { data = JSON.parse(row[col]); } catch { continue; }
+    if (String(data?.theme?.accent || '').toUpperCase() !== OLD_ACCENT) continue;
+    const next = { ...data, theme: { ...data.theme, accent: DEFAULTS.theme.accent } };
+    run(`UPDATE settings SET ${col} = ? WHERE key = ?`, JSON.stringify(next), SETTINGS_KEY);
+    changed += 1;
+  }
+  return changed;
+}
+
 function status() {
   const row = get('SELECT draft = published AS same, updated_at, published_at FROM settings WHERE key = ?', SETTINGS_KEY);
   return row ? { hasDraft: !row.same, updatedAt: row.updated_at, publishedAt: row.published_at } : { hasDraft: false };
 }
 
 
-module.exports = { DEFAULTS, FONTS, read, sanitize, saveDraft, publish, status };
+module.exports = { DEFAULTS, FONTS, read, sanitize, saveDraft, publish, status, migrateAccent };

@@ -121,3 +121,18 @@ test('citizens can send a suggestion and track it', async () => {
   assert.equal(t.status, 200);
   assert.equal(t.json.data.type, 'sugestao');
 });
+
+test('old yellow saved in the theme is upgraded to the logo yellow; a custom color is kept', () => {
+  const settings = require('../server/settings');
+  const { run, get } = require('../server/db');
+  const base = settings.read('published');
+  const old = JSON.stringify({ ...base, theme: { ...base.theme, accent: '#ffc20e' } });
+  const custom = JSON.stringify({ ...base, theme: { ...base.theme, accent: '#AA00AA' } });
+  run("UPDATE settings SET published = ?, draft = ? WHERE key = 'site'", old, custom);
+  assert.equal(settings.migrateAccent(), 1);
+  assert.equal(settings.read('published').theme.accent, '#FDD020');
+  assert.equal(settings.read('draft').theme.accent, '#AA00AA');
+  assert.equal(settings.migrateAccent(), 0);
+  run("UPDATE settings SET draft = published WHERE key = 'site'");
+  assert.ok(get("SELECT key FROM settings WHERE key = 'site'"));
+});

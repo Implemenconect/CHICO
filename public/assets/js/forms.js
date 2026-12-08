@@ -279,7 +279,7 @@ export function contactView(main) {
 
 // ---------------- Cadastro de comércio ----------------
 export const bizRequestForm = () => html`<form class="form-card form" data-biz-form novalidate>
-  <div><span class="eyebrow"><span class="tricolor"></span>Gratuito</span><h2 style="margin:0">Cadastre seu comércio</h2>
+  <div><span class="eyebrow">Gratuito</span><h2 style="margin:0">Cadastre seu comércio</h2>
   <p class="hint" style="margin-top:6px">O cadastro passa por aprovação da equipe antes de aparecer no portal.</p></div>
   <div class="form-row">
     <div class="field"><label for="b-name">Nome do estabelecimento *</label><input id="b-name" name="name" required maxlength="120"></div>

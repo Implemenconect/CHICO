@@ -75,7 +75,7 @@ export function cityRadar(places) {
   }
   const markers = pts.map((p) => {
     const [x, y] = proj(p);
-    const color = (PLACE_META[p.category] || [])[2] || '#FFD60A';
+    const color = (PLACE_META[p.category] || [])[2] || '#FDD020';
     return `<circle class="pulse" cx="${x}" cy="${y}" r="7" fill="${color}" opacity=".6"/><circle cx="${x}" cy="${y}" r="4.5" fill="${color}" stroke="#0A1733" stroke-width="2"/>`;
   }).join('');
   return raw(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa ilustrativo da cidade com ${pts.length} locais marcados">

@@ -9,7 +9,7 @@ import {
 } from './home-sections.js';
 
 const head = (sec, link, linkLabel) => html`<div class="sec-head reveal">
-  <div><span class="eyebrow"><span class="tricolor"></span>${sec.eyebrow || ''}</span><h2>${sec.title}</h2>${sec.subtitle ? html`<p>${sec.subtitle}</p>` : ''}</div>
+  <div>${sec.eyebrow ? html`<span class="eyebrow">${sec.eyebrow}</span>` : ''}<h2>${sec.title}</h2>${sec.subtitle ? html`<p>${sec.subtitle}</p>` : ''}</div>
   ${link ? html`<a class="link-arrow" href="${link}">${linkLabel} ${ic('arrow')}</a>` : ''}
 </div>`;
 

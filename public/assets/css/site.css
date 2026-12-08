@@ -1,6 +1,6 @@
 /* Portal do Vereador — public site. Mobile-first. Tokens come from the admin theme (injected on :root). */
 :root {
-  --navy: #0B2566; --navy-2: #123A8C; --yellow: #FFC20E; --white: #FFFFFF; --muted: #B9C6E4;
+  --navy: #0B2566; --navy-2: #123A8C; --yellow: #FDD020; --white: #FFFFFF; --muted: #B9C6E4;
   --radius: 0.75rem; --font: 'Plus Jakarta Sans', system-ui, sans-serif;
   --ink: var(--navy); --ink-2: #33415f; --ink-3: #5d6b88;
   --paper: #F3F5FA; --paper-2: #E8ECF5; --card: #FFFFFF;

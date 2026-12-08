@@ -180,6 +180,7 @@ function startJobs() {
 
 if (require.main === module) {
   seedIfEmpty();
+  settings.migrateAccent();
   sine.seedSources();
   startJobs();
   if (process.env.SINE_SYNC === '1') sine.startScheduler();

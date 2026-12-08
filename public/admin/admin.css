@@ -1,6 +1,6 @@
 /* Painel administrativo — independente do portal, responsivo, foco em clareza para não técnicos. */
 :root {
-  --navy: #0A1733; --navy-2: #0D1F47; --navy-3: #16295a; --yellow: #FFD60A; --muted: #B7C4E0;
+  --navy: #0A1733; --navy-2: #0D1F47; --navy-3: #16295a; --yellow: #FDD020; --muted: #B7C4E0;
   --ink: #0A1733; --ink-2: #3a4866; --ink-3: #66728c; --bg: #F2F4F9; --card: #fff; --line: #DFE4EE;
   --green: #1E9E4A; --red: #D9363E; --blue: #1F6FD6; --orange: #E67E22;
   --r: 6px; --side: 252px; --top: 60px;

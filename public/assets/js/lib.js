@@ -112,7 +112,7 @@ export const TICKET_ICONS = {
 };
 export const PLACE_META = {
   escola: ['Escolas', 'school', '#5AAEFF'], saude: ['Saúde', 'heart', '#FF7A7A'], praca: ['Praças', 'tree', '#52D17E'],
-  obra: ['Obras', 'hammer', '#FFD60A'], servico: ['Serviços públicos', 'building', '#C39BFF'], interesse: ['Pontos de interesse', 'star', '#FFA552'],
+  obra: ['Obras', 'hammer', '#FDD020'], servico: ['Serviços públicos', 'building', '#C39BFF'], interesse: ['Pontos de interesse', 'star', '#FFA552'],
 };
 export const JOB_KIND = { emprego: 'Emprego', estagio: 'Estágio', aprendiz: 'Jovem aprendiz', temporario: 'Temporário', concurso: 'Concurso / seleção' };
 export const CONTRACT = { clt: 'CLT', pj: 'PJ', estagio: 'Estágio', temporario: 'Temporário', outro: 'Outro' };
