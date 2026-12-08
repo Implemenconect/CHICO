@@ -210,7 +210,7 @@
 .ig-feed { background: var(--navy); }
 
 /* ---------- Footer ---------- */
-.site-footer { background: var(--ink-deep); color: var(--muted); padding: 2.75rem 0 1.5rem; font-size: .92rem; border-top: 0.3rem solid; border-image: linear-gradient(90deg, var(--green) 0 33%, var(--yellow) 33% 66%, var(--navy-2) 66%) 1; }
+.site-footer { background: var(--ink-deep); color: var(--muted); padding: 2.75rem 0 1.5rem; font-size: .92rem; }
 .site-footer .cols { display: grid; gap: 2rem; }
 .site-footer h4 { color: #fff; font-size: 1rem; font-weight: 800; letter-spacing: 0; margin-bottom: 0.875rem; }
 .site-footer a { text-decoration: none; }
