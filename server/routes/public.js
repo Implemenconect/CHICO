@@ -65,6 +65,8 @@ router.get('/home', (_req, res) => {
     banners: all("SELECT title, image, image_mobile, url FROM banners WHERE active = 1 AND image IS NOT NULL AND image != '' ORDER BY sort, id LIMIT 8"),
     news: pubList('news', { limit: 7, orderBy: 'featured DESC, publish_at DESC' }).items,
     spotlight: pubList('mandate', { limit: 1, where: ['featured = 1'], orderBy: 'date DESC, id DESC' }).items[0] || null,
+    projects: pubList('mandate', { limit: 3, where: ["type = 'projeto'"], orderBy: 'featured DESC, date DESC, id DESC' }).items,
+    requests: pubList('mandate', { limit: 3, where: ["type = 'requerimento'"], orderBy: 'date DESC, id DESC' }).items,
     aboutGallery: pubList('gallery', { limit: 8, where: ["album = 'Quem sou'"] }).items,
   });
 });

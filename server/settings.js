@@ -52,11 +52,14 @@ const DEFAULTS = {
   social: { instagram: 'https://www.instagram.com/chicokgl/', facebook: 'https://www.facebook.com/chicokgl/', youtube: '', tiktok: '', x: '', instagramFeed: 'https://www.instagram.com/chicokgl/' },
   home: {
     sections: [
-      { key: 'shortcuts', enabled: true, title: 'Acompanhe o mandato', subtitle: '' },
-      { key: 'about', enabled: true, title: 'Sobre o Vereador', subtitle: '' },
-      { key: 'news', enabled: true, title: 'Últimas Notícias', subtitle: '' },
-      { key: 'cta', enabled: true, title: 'Denúncias e Sugestões', subtitle: 'Viu algum problema na sua rua, bairro ou na cidade? Envie sua denúncia de forma segura e anônima, ou faça sugestões para melhorias.' },
-      { key: 'social', enabled: true, title: 'Nas redes', subtitle: 'Acompanhe o dia a dia do mandato' },
+      // Titles: the words between *asterisks* get the yellow highlight on the site.
+      { key: 'about', enabled: true, title: 'Conheça o Vereador', subtitle: '' },
+      { key: 'news', enabled: true, title: 'Acompanhe as *últimas notícias*', subtitle: '' },
+      { key: 'idea', enabled: true, title: 'Tem uma ideia, sugestão *ou melhoria para nossa cidade?*', subtitle: 'Participe! Envie sua sugestão e ajude a construir soluções e projetos que melhorem a vida da nossa população.' },
+      { key: 'social', enabled: true, title: 'Redes Sociais', subtitle: '' },
+      { key: 'proposals', enabled: true, title: 'Veja quais requerimentos e *projetos de lei* ele tem proposto', subtitle: '' },
+      { key: 'cta', enabled: true, title: 'Faça uma *Denúncia*', subtitle: 'Ajude a fiscalizar e combater irregularidades na nossa cidade. Sua denúncia é segura, sigilosa e pode fazer a diferença!' },
+      { key: 'shortcuts', enabled: false, title: 'Acompanhe o mandato', subtitle: '' },
       { key: 'mandate', enabled: false, title: 'Ação em destaque', subtitle: 'O trabalho do mandato na prática' },
     ],
   },
@@ -212,10 +215,33 @@ function migrateAccent() {
   return changed;
 }
 
+/** Section that only exists in the campaign home layout: its absence marks settings saved before it. */
+const LAYOUT_MARKER = 'proposals';
+
+/**
+ * One-time switch of saved settings to the campaign home layout (order, titles and visibility
+ * of the home sections, as in the approved artwork). Runs at startup; later edits are kept.
+ */
+function migrateHomeLayout() {
+  const row = get('SELECT draft, published FROM settings WHERE key = ?', SETTINGS_KEY);
+  if (!row) return 0;
+  let changed = 0;
+  for (const col of ['draft', 'published']) {
+    let data;
+    try { data = JSON.parse(row[col]); } catch { continue; }
+    const sections = data?.home?.sections;
+    if (Array.isArray(sections) && sections.some((x) => x && x.key === LAYOUT_MARKER)) continue;
+    const next = { ...data, home: { ...(data.home || {}), sections: structuredClone(DEFAULTS.home.sections) } };
+    run(`UPDATE settings SET ${col} = ? WHERE key = ?`, JSON.stringify(next), SETTINGS_KEY);
+    changed += 1;
+  }
+  return changed;
+}
+
 function status() {
   const row = get('SELECT draft = published AS same, updated_at, published_at FROM settings WHERE key = ?', SETTINGS_KEY);
   return row ? { hasDraft: !row.same, updatedAt: row.updated_at, publishedAt: row.published_at } : { hasDraft: false };
 }
 
 
-module.exports = { DEFAULTS, FONTS, read, sanitize, saveDraft, publish, status, migrateAccent };
+module.exports = { DEFAULTS, FONTS, read, sanitize, saveDraft, publish, status, migrateAccent, migrateHomeLayout };

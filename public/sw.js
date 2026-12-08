@@ -1,7 +1,7 @@
 // Service worker: makes the portal installable and keeps it usable on weak mobile connections.
 // Strategy: network-first for pages and public API (fresh content), cache-first for static assets.
-const VERSION = 'kgl-v13';
-const SHELL = ['/', '/assets/css/site.css', '/assets/css/chico.css', '/assets/js/app.js', '/assets/js/layout.js', '/assets/js/home-sections.js', '/assets/js/page-head.js', '/assets/js/lib.js', '/assets/js/icons.js', '/assets/favicon.png', '/assets/icon-512.png'];
+const VERSION = 'kgl-v14';
+const SHELL = ['/', '/assets/css/site.css', '/assets/css/chico.css', '/assets/css/home.css', '/assets/js/app.js', '/assets/js/layout.js', '/assets/js/home-sections.js', '/assets/js/home-blocks.js', '/assets/js/page-head.js', '/assets/js/lib.js', '/assets/js/icons.js', '/assets/favicon.png', '/assets/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

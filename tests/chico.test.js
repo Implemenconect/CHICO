@@ -53,7 +53,7 @@ test('portal defaults carry the Chico KGL identity and home order of the layout'
   assert.equal(s.identity.city, 'Rio Verde');
   assert.equal(s.identity.logoFooter, '/uploads/logo-branco.webp');
   const on = s.home.sections.filter((x) => x.enabled).map((x) => x.key);
-  assert.deepEqual(on, ['shortcuts', 'about', 'news', 'cta', 'social']);
+  assert.deepEqual(on, ['about', 'news', 'idea', 'social', 'proposals', 'cta']);
   assert.equal(s.map, undefined);
   assert.equal(s.social.instagramFeed, 'https://www.instagram.com/chicokgl/');
 });
@@ -151,7 +151,7 @@ test('settings saved before the cleanup lose the map and retired sections, and g
   };
   run("UPDATE settings SET published = ? WHERE key = 'site'", JSON.stringify(legacy));
   const read = settings.read('published');
-  assert.deepEqual(read.home.sections.map((x) => x.key), ['news', 'cta', 'shortcuts', 'about', 'social', 'mandate']);
+  assert.deepEqual(read.home.sections.map((x) => x.key), ['news', 'cta', 'about', 'idea', 'social', 'proposals', 'shortcuts', 'mandate']);
   assert.equal(read.home.sections.find((x) => x.key === 'cta').enabled, false);
   assert.equal(read.map, undefined);
   assert.equal(read.social.instagramFeed, 'https://www.instagram.com/chicokgl/');
@@ -195,4 +195,17 @@ test('Instagram feed profile is normalized and invalid values are refused', () =
   assert.equal(feed('@chicokgl'), 'https://www.instagram.com/chicokgl/');
   assert.equal(feed(''), '');
   assert.throws(() => feed('https://instagram.com/<script>'), /Instagram inválido/);
+});
+
+test('saved settings switch once to the campaign home layout, later edits are kept', () => {
+  const settings = require('../server/settings');
+  const { run } = require('../server/db');
+  const base = settings.read('draft');
+  const old = { ...base, home: { sections: [{ key: 'shortcuts', enabled: true, title: 'Atalhos' }, { key: 'cta', enabled: true, title: 'Denúncias' }] } };
+  run("UPDATE settings SET draft = ?, published = ? WHERE key = 'site'", JSON.stringify(old), JSON.stringify(old));
+  assert.equal(settings.migrateHomeLayout(), 2);
+  const keys = settings.read('published').home.sections.filter((x) => x.enabled).map((x) => x.key);
+  assert.deepEqual(keys, ['about', 'news', 'idea', 'social', 'proposals', 'cta']);
+  assert.equal(settings.migrateHomeLayout(), 0);
+  run("UPDATE settings SET draft = ?, published = ? WHERE key = 'site'", JSON.stringify(base), JSON.stringify(base));
 });

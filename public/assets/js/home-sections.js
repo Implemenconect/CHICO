@@ -1,8 +1,9 @@
-/** Home page blocks of the Chico KGL layout: banner carousel, quick links, about, latest news. */
+/** Home page blocks of the Chico KGL layout: banner carousel, quick links, about, latest news band. */
 import {
   html, raw, ic, safeHref, extAttrs, fmtDate, demoTag,
 } from './lib.js';
 import { empty } from './cards.js';
+import { hlTitle, wave } from './home-blocks.js';
 
 const NEWS_ROW = 4;
 const BIO_CHARS = 330;
@@ -77,41 +78,50 @@ export function quickSec(sec, shortcuts) {
   </section>`;
 }
 
-function aboutPanel(sec, s) {
+/** "Quem é Chico KGL?": portrait on the left, highlighted name, short bio and two calls. */
+export function aboutSec(sec, s) {
   const a = s.about;
   const bio = clip(stripHtml(a.bio).trim(), BIO_CHARS);
-  return html`<article class="panel about-panel reveal" id="quem-sou" aria-labelledby="about-h">
-    <h2 class="panel-title" id="about-h"><span class="pi">${ic('user')}</span>${sec.title}</h2>
-    <div class="about-body">
-      ${a.photo ? html`<div class="about-photo"><img src="${safeHref(a.photo)}" alt="${a.fullName}" loading="lazy" width="600" height="750"></div>` : ''}
-      <div class="about-text">
-        <h3>${a.headline || `Quem é ${a.fullName}?`}</h3>
-        ${bio ? html`<p>${bio}</p>` : html`<p>${s.identity.slogan}</p>`}
+  const headline = a.headline || `Quem é ${a.fullName}?`;
+  const at = a.fullName ? headline.indexOf(a.fullName) : -1;
+  const title = at >= 0
+    ? html`${headline.slice(0, at)}<mark class="hl">${headline.slice(at)}</mark>`
+    : hlTitle(headline);
+  return html`<section class="about-sec" id="quem-sou" aria-labelledby="about-h"><div class="wrap about">
+    ${a.photo ? html`<div class="about-photo"><img src="${safeHref(a.photo)}" alt="${a.fullName}" loading="lazy" width="600" height="750"></div>` : ''}
+    <div class="about-text">
+      ${sec.title ? html`<span class="eyebrow">${sec.title}</span>` : ''}
+      <h2 class="hl-title" id="about-h">${title}</h2>
+      <p>${bio || s.identity.slogan}</p>
+      <div class="about-actions">
         <a class="btn btn-yellow" href="/quem-sou">Ler Biografia Completa ${ic('arrow')}</a>
+        <a class="btn btn-outline" href="/mandato">${ic('play')} Conheça o Mandato</a>
       </div>
     </div>
-  </article>`;
+  </div></section>`;
 }
 
 const newsTile = (n) => html`<a class="news-tile" href="/noticias/${n.slug}">
-  <span class="thumb">${n.cover ? html`<img src="${safeHref(n.cover)}" alt="" loading="lazy" width="480" height="300">` : ic('newspaper')}</span>
+  <span class="thumb">
+    ${n.cover ? html`<img src="${safeHref(n.cover)}" alt="" loading="lazy" width="480" height="300">` : ic('newspaper')}
+    ${n.category ? html`<span class="nt-cat">${n.category}</span>` : ''}
+  </span>
   <strong>${n.title}</strong>
-  <small>${ic('calendar')} ${fmtDate(n.publish_at, { long: true })} ${demoTag(n)}</small>
+  <span class="nt-foot"><small>${ic('calendar')} ${fmtDate(n.publish_at, { long: true })} ${demoTag(n)}</small><span class="nt-more">Ler mais ${ic('arrow')}</span></span>
 </a>`;
 
-/** "Últimas Notícias": the latest stories side by side (swipeable row on phones). */
+/** "Acompanhe as últimas notícias": navy band with the latest stories (swipeable row on phones). */
 export function newsSec(sec, news) {
   const items = news.slice(0, NEWS_ROW);
-  return html`<section class="section news-sec" id="noticias"><div class="wrap"><div class="panel reveal" aria-labelledby="news-h">
-    <div class="panel-head">
-      <h2 class="panel-title" id="news-h"><span class="pi">${ic('newspaper')}</span>${sec.title}</h2>
-      ${items.length ? html`<a class="btn btn-line btn-sm" href="/noticias">Ver todas</a>` : ''}
+  return html`<section class="band news-band" id="noticias" aria-labelledby="news-h">
+    ${wave('top')}
+    <div class="wrap">
+      <div class="band-head">
+        <h2 class="band-title" id="news-h">${hlTitle(sec.title)}</h2>
+        ${items.length ? html`<a class="btn btn-line-light btn-sm" href="/noticias">Ver todas as notícias ${ic('arrow')}</a>` : ''}
+      </div>
+      ${items.length ? html`<div class="news-strip">${items.map(newsTile)}</div>` : empty('Em breve as primeiras notícias do mandato aparecerão aqui.')}
     </div>
-    ${items.length ? html`<div class="news-strip">${items.map(newsTile)}</div>` : empty('Em breve as primeiras notícias do mandato aparecerão aqui.')}
-  </div></div></section>`;
-}
-
-/** "Sobre o Vereador" panel, full width. */
-export function aboutSec(sec, s) {
-  return html`<section class="section duo-sec"><div class="wrap duo single">${aboutPanel(sec, s)}</div></section>`;
+    ${wave('bottom')}
+  </section>`;
 }

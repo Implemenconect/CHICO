@@ -1,11 +1,12 @@
 import {
-  html, ic, render, api, safeHref, state, fmtDate, countUp, reveal, MANDATE_LABELS, socialRow, instagramFeed,
+  html, ic, render, api, safeHref, state, fmtDate, countUp, reveal, MANDATE_LABELS,
 } from './lib.js';
 import { mountCarousels } from './carousel.js';
 import {
   bannerSec, quickSec, aboutSec, newsSec,
 } from './home-sections.js';
 import { reportSec, wireReportForm } from './report-form.js';
+import { ideaSec, socialSec, proposalsSec } from './home-blocks.js';
 
 const head = (sec, link, linkLabel) => html`<div class="sec-head reveal">
   <div>${sec.eyebrow ? html`<span class="eyebrow">${sec.eyebrow}</span>` : ''}<h2>${sec.title}</h2>${sec.subtitle ? html`<p>${sec.subtitle}</p>` : ''}</div>
@@ -33,18 +34,6 @@ function spotlightSec(sec, d) {
   </section>`;
 }
 
-/** "Nas redes": latest Instagram posts (official profile embed) and the social buttons. */
-function socialSec(sec, s) {
-  const feed = instagramFeed(s.social.instagramFeed);
-  if (!feed) return '';
-  return html`<section class="section dark" id="redes">
-    <div class="wrap">${head({ ...sec, eyebrow: 'Instagram' })}
-      ${feed}
-      <div class="ig-social">${socialRow(s.social)}</div>
-    </div>
-  </section>`;
-}
-
 export async function homeView(main, _params, _query, stale) {
   const { data } = await api('/home');
   if (stale()) return;
@@ -58,6 +47,8 @@ export async function homeView(main, _params, _query, stale) {
     news: (sec) => newsSec(sec, data.news),
     cta: (sec) => reportSec(sec),
     social: (sec) => socialSec(sec, s),
+    idea: (sec) => ideaSec(sec),
+    proposals: (sec) => proposalsSec(sec, data),
   };
   render(main, html`${bannerSec(s, data.banners || [])}${enabled.filter((x) => R[x.key]).map((x) => R[x.key](x))}`);
   countUp(main);

@@ -178,6 +178,7 @@ if (require.main === module) {
   seedIfEmpty();
   removeRetiredLinks();
   settings.migrateAccent();
+  settings.migrateHomeLayout();
   startJobs();
   if (process.env.PROLEIS_SYNC !== '0') proleis.startScheduler();
   app.listen(PORT, () => process.stdout.write(`\nPortal no ar: http://localhost:${PORT}  ·  Painel: http://localhost:${PORT}/admin\n`));

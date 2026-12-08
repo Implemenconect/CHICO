@@ -3,6 +3,7 @@
  * one-screen form on the right (tabs Denúncia / Sugestão). Posts to /api/tickets like the full wizard.
  */
 import { html, ic, render, api, state, toast } from './lib.js';
+import { hlTitle, wave } from './home-blocks.js';
 
 const MAX_FILES = 5;
 const MAX_SIZE = 8 * 1024 * 1024;
@@ -139,19 +140,36 @@ function mount(card, mode) {
   f.addEventListener('submit', (e) => { e.preventDefault(); send(card, f, files, mode); });
 }
 
-export const reportSec = (sec) => html`<section class="report" id="denuncias">
-  <div class="wrap"><div class="report-band">
-    <div class="report-text">
-      <span class="siren">${ic('megaphone')}</span>
-      <div><h2>${sec.title}</h2>${sec.subtitle ? html`<p>${sec.subtitle}</p>` : ''}
-        <a class="report-more" href="/acompanhar">${ic('search')} Acompanhar um protocolo</a></div>
+/** "Faça uma Denúncia": megaphone call; "Enviar Denúncia" opens the form right inside the band. */
+export const reportSec = (sec) => html`<section class="band report-band" id="denuncias" aria-labelledby="report-h">
+  ${wave('top')}
+  <div class="wrap">
+    <div class="report-call">
+      <div class="report-art" aria-hidden="true"><span class="ra-mega">${ic('megaphone')}</span><span class="ra-alert">${ic('alert')}</span></div>
+      <div class="report-text">
+        <h2 class="band-title" id="report-h">${hlTitle(sec.title)}</h2>
+        ${sec.subtitle ? html`<p>${sec.subtitle}</p>` : ''}
+        <div class="report-actions">
+          <button type="button" class="btn btn-yellow btn-lg" data-open-report aria-expanded="false" aria-controls="report-form">${ic('send')} Enviar Denúncia ${ic('arrow')}</button>
+          <a class="report-more" href="/acompanhar">${ic('search')} Acompanhar um protocolo</a>
+        </div>
+      </div>
     </div>
-    <div class="report-form-card" data-report-form></div>
-  </div></div>
+    <div class="report-form-card" id="report-form" data-report-form hidden></div>
+  </div>
 </section>`;
 
-/** Call after the home is rendered. */
+/** Call after the home is rendered: the form is drawn the first time the button is used. */
 export function wireReportForm(root) {
   const card = root.querySelector('[data-report-form]');
-  if (card) mount(card, 'denuncia');
+  const btn = root.querySelector('[data-open-report]');
+  if (!card || !btn) return;
+  btn.addEventListener('click', () => {
+    const open = card.hidden;
+    if (open && !card.firstChild) mount(card, 'denuncia');
+    card.hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    if (open) card.querySelector('select, input, textarea')?.focus({ preventScroll: true });
+    if (open) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
 }

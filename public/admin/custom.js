@@ -52,7 +52,7 @@ const TABS = [
 ];
 
 const SECTION_NAMES = {
-  shortcuts: 'Atalhos de serviços', mandate: 'Ação em destaque', news: 'Notícias', about: 'Quem sou', cta: 'Chamada para denúncia', social: 'Últimos posts do Instagram',
+  shortcuts: 'Atalhos de serviços', mandate: 'Ação em destaque', news: 'Notícias', about: 'Quem sou', cta: 'Faça uma denúncia', social: 'Redes sociais (Instagram)', idea: 'Tem uma ideia? (sugestão)', proposals: 'Projetos de lei e requerimentos',
 };
 
 function fieldTpl([path, label, type, help], s) {
