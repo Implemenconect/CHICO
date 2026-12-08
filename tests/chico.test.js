@@ -169,3 +169,19 @@ test('menu items and shortcuts pointing to retired pages are taken out at startu
   assert.ok(urls.includes('/noticias'));
   assert.equal(removeRetiredLinks(), 0);
 });
+
+test('theme colors and font saved in the panel are injected with priority over the CSS defaults', async () => {
+  const settings = require('../server/settings');
+  const { run } = require('../server/db');
+  const current = settings.read('published');
+  const themed = { ...current, theme: { ...current.theme, accent: '#FFDF61', primary: '#102030', font: 'Inter' } };
+  run("UPDATE settings SET published = ? WHERE key = 'site'", JSON.stringify(themed));
+  const page = await (await fetch(`${base}/`)).text();
+  const style = page.match(/<style>(html:root\{[^<]*)<\/style>/);
+  assert.ok(style, 'theme block must use html:root to beat site.css :root');
+  assert.match(style[1], /--yellow:#FFDF61/);
+  assert.match(style[1], /--navy:#102030/);
+  assert.match(style[1], /--font:'Inter'/);
+  assert.ok(page.indexOf('family=Inter') > -1);
+  run("UPDATE settings SET published = draft WHERE key = 'site'");
+});
