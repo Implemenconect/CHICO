@@ -107,7 +107,7 @@ export function newsSec(sec, news) {
       <h2 class="panel-title" id="news-h"><span class="pi">${ic('newspaper')}</span>${sec.title}</h2>
       ${items.length ? html`<a class="btn btn-line btn-sm" href="/noticias">Ver todas</a>` : ''}
     </div>
-    ${items.length ? html`<div class="news-row">${items.map(newsTile)}</div>` : empty('Em breve as primeiras notícias do mandato aparecerão aqui.')}
+    ${items.length ? html`<div class="news-strip">${items.map(newsTile)}</div>` : empty('Em breve as primeiras notícias do mandato aparecerão aqui.')}
   </div></div></section>`;
 }
 
