@@ -1,6 +1,6 @@
 # Stack Swarm do Portainer — Portal do Vereador
 # Portainer > Stacks > Add stack > Repository
-#   URL: https://github.com/<usuario>/<repositorio-do-chico>  ·  Reference: refs/heads/main
+#   URL: https://github.com/Implemenconect/CHICO  ·  Reference: refs/heads/master
 #   Compose path: deploy/portainer-stack.yml
 #
 # Sem imagem própria: usa a imagem oficial do Node e, a cada início do container, baixa o código
@@ -25,8 +25,8 @@ services:
       PORT: 3000
       DATA_DIR: /app/data
       TRUST_PROXY: 1
-      GIT_REPO: ${GIT_REPO:?Defina GIT_REPO com usuario/repositorio do GitHub}
-      GIT_REF: ${GIT_REF:-main}
+      GIT_REPO: ${GIT_REPO:-Implemenconect/CHICO}
+      GIT_REF: ${GIT_REF:-master}
       UPDATE_CHECK_SECONDS: ${UPDATE_CHECK_SECONDS:-300}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@portal.local}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
