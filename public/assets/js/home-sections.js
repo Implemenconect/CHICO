@@ -1,4 +1,4 @@
-/** Home page blocks of the Chico KGL layout: banner carousel, quick links, about + news, reports band. */
+/** Home page blocks of the Chico KGL layout: banner carousel, quick links, about, latest news. */
 import {
   html, raw, ic, safeHref, extAttrs, fmtDate, demoTag,
 } from './lib.js';
@@ -115,14 +115,3 @@ export function newsSec(sec, news) {
 export function aboutSec(sec, s) {
   return html`<section class="section duo-sec"><div class="wrap duo single">${aboutPanel(sec, s)}</div></section>`;
 }
-
-export const reportSec = (sec) => html`<section class="report" id="denuncias">
-  <div class="wrap"><div class="report-band reveal">
-    <div class="report-text">
-      <span class="siren">${ic('siren')}</span>
-      <div><h2>${sec.title}</h2>${sec.subtitle ? html`<p>${sec.subtitle}</p>` : ''}</div>
-    </div>
-    <a class="report-card red" href="/denuncias?tipo=denuncia"><span class="rc-ic">${ic('megaphone')}</span><strong>Fazer denúncia</strong><span class="go">${ic('chevron')}</span></a>
-    <a class="report-card green" href="/denuncias?tipo=sugestao"><span class="rc-ic">${ic('bulb')}</span><strong>Enviar sugestão</strong><span class="go">${ic('chevron')}</span></a>
-  </div></div>
-</section>`;

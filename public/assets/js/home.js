@@ -3,8 +3,9 @@ import {
 } from './lib.js';
 import { mountCarousels } from './carousel.js';
 import {
-  bannerSec, quickSec, aboutSec, newsSec, reportSec,
+  bannerSec, quickSec, aboutSec, newsSec,
 } from './home-sections.js';
+import { reportSec, wireReportForm } from './report-form.js';
 
 const head = (sec, link, linkLabel) => html`<div class="sec-head reveal">
   <div>${sec.eyebrow ? html`<span class="eyebrow">${sec.eyebrow}</span>` : ''}<h2>${sec.title}</h2>${sec.subtitle ? html`<p>${sec.subtitle}</p>` : ''}</div>
@@ -48,6 +49,7 @@ export async function homeView(main, _params, _query, stale) {
   render(main, html`${bannerSec(s, data.banners || [])}${enabled.filter((x) => R[x.key]).map((x) => R[x.key](x))}`);
   countUp(main);
   mountCarousels(main);
+  wireReportForm(main);
   reveal(main);
   document.title = s.seo.title;
 }
