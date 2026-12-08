@@ -209,3 +209,22 @@ test('saved settings switch once to the campaign home layout, later edits are ke
   assert.equal(settings.migrateHomeLayout(), 0);
   run("UPDATE settings SET draft = ?, published = ? WHERE key = 'site'", JSON.stringify(base), JSON.stringify(base));
 });
+
+test('campaign banners are added once, with desktop and phone artwork that exists on disk', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { seedCampaignBanners, CAMPAIGN_BANNERS } = require('../server/seed');
+  const { all, run } = require('../server/db');
+  run("DELETE FROM settings WHERE key = 'seed:campaign-banners'");
+  run("DELETE FROM banners WHERE image LIKE '/uploads/banners/%'");
+  assert.equal(seedCampaignBanners(), CAMPAIGN_BANNERS.length);
+  const rows = all("SELECT image, image_mobile, active FROM banners WHERE image LIKE '/uploads/banners/%'");
+  assert.equal(rows.length, CAMPAIGN_BANNERS.length);
+  for (const r of rows) {
+    assert.equal(r.active, 1);
+    for (const f of [r.image, r.image_mobile]) assert.ok(fs.existsSync(path.join(__dirname, '..', 'public', f)), f);
+  }
+  run("DELETE FROM banners WHERE image LIKE '/uploads/banners/%'");
+  assert.equal(seedCampaignBanners(), 0, 'deleted in the panel: not added again');
+  assert.equal(all("SELECT id FROM banners WHERE image LIKE '/uploads/banners/%'").length, 0);
+});

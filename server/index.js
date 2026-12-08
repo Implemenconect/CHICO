@@ -7,7 +7,7 @@ const auth = require('./auth');
 const settings = require('./settings');
 const crud = require('./crud');
 const storage = require('./storage');
-const { seedIfEmpty, removeRetiredLinks } = require('./seed');
+const { seedIfEmpty, removeRetiredLinks, seedCampaignBanners } = require('./seed');
 const proleis = require('./proleis');
 const publicRoutes = require('./routes/public');
 const adminRoutes = require('./routes/admin');
@@ -177,6 +177,7 @@ function startJobs() {
 if (require.main === module) {
   seedIfEmpty();
   removeRetiredLinks();
+  seedCampaignBanners();
   settings.migrateAccent();
   settings.migrateHomeLayout();
   startJobs();

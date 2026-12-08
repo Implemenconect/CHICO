@@ -17,15 +17,8 @@ const TABS = [
     ['theme.text', 'Texto sobre fundo escuro', 'color'], ['theme.muted', 'Texto de apoio', 'color'],
     ['theme.font', 'Tipografia', 'font'], ['theme.radius', 'Arredondamento dos cantos (px)', 'range'],
   ]],
-  ['Banner principal', [
-    ['hero.title', 'Título', 'text'], ['hero.highlight', 'Título em destaque (amarelo)', 'text'],
-    ['hero.subtitle', 'Descrição', 'textarea'],
-    ['hero.background', 'Imagem do banner (desktop)', 'image', 'Imagem aérea da cidade, idealmente 1920×1080.'],
-    ['hero.backgroundMobile', 'Imagem do banner (celular)', 'image', 'Recorte vertical/centralizado para telas pequenas.'],
-    ['hero.photo', 'Foto recortada do vereador (PNG transparente)', 'image', 'Use quando o banner não tiver a foto embutida.'],
-    ['hero.primaryButton.label', 'Botão principal — texto', 'text'], ['hero.primaryButton.url', 'Botão principal — destino', 'text'],
-    ['hero.secondaryButton.label', 'Botão secundário — texto', 'text'], ['hero.secondaryButton.url', 'Botão secundário — destino', 'text'],
-    ['hero.showBackground', 'Mostrar imagem do banner', 'bool'], ['hero.showPhoto', 'Mostrar foto recortada', 'bool'],
+  // The home carousel uses the artwork in "Banners da página inicial" (module), not typed text.
+  ['Aviso no topo', [
     ['announcement.enabled', 'Mostrar faixa de aviso no topo', 'bool'], ['announcement.text', 'Texto do aviso', 'text'], ['announcement.url', 'Link do aviso', 'text'],
   ]],
   ['Página inicial', 'sections'],

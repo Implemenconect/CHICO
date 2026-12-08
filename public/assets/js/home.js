@@ -50,7 +50,7 @@ export async function homeView(main, _params, _query, stale) {
     idea: (sec) => ideaSec(sec),
     proposals: (sec) => proposalsSec(sec, data),
   };
-  render(main, html`${bannerSec(s, data.banners || [])}${enabled.filter((x) => R[x.key]).map((x) => R[x.key](x))}`);
+  render(main, html`${bannerSec(data.banners || [])}${enabled.filter((x) => R[x.key]).map((x) => R[x.key](x))}`);
   countUp(main);
   mountCarousels(main);
   wireReportForm(main);

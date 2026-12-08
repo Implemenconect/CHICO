@@ -82,6 +82,29 @@ function removeRetiredLinks() {
     .reduce((n, table) => n + Number(run(`DELETE FROM ${table} WHERE ${bare} IN (${marks})`, ...RETIRED_PATHS).changes), 0);
 }
 
+/** Home carousel artwork shipped with the portal (public/uploads/banners, made from the official photos). */
+const CAMPAIGN_BANNERS = [
+  { title: 'Trabalho, Fiscalização e Resultados para nossa cidade! — Vereador Chico KGL, Rio Verde', file: 'mandato', url: '/mandato' },
+  { title: 'Sua voz muda a cidade! Denúncias e sugestões com protocolo', file: 'denuncias', url: '/denuncias' },
+  { title: 'Projetos, requerimentos e fiscalização — acompanhe o mandato de perto', file: 'fiscalizacao', url: '/mandato' },
+];
+/** Settings row that records the one-time insert, so banners deleted in the panel do not come back. */
+const BANNERS_MARK = 'seed:campaign-banners';
+
+/** Adds the campaign banners once (the home carousel shows image banners only). Returns how many were added. */
+function seedCampaignBanners() {
+  if (get('SELECT key FROM settings WHERE key = ?', BANNERS_MARK)) return 0;
+  const base = Number(get('SELECT COALESCE(MAX(sort), 0) AS n FROM banners').n);
+  tx(() => {
+    CAMPAIGN_BANNERS.forEach((b, i) => run(
+      'INSERT INTO banners (title, image, image_mobile, url, active, sort) VALUES (?, ?, ?, ?, 1, ?)',
+      b.title, `/uploads/banners/${b.file}.webp`, `/uploads/banners/${b.file}-mobile.webp`, b.url, base + i + 1,
+    ));
+    run("INSERT INTO settings (key, draft, published) VALUES (?, '{}', '{}')", BANNERS_MARK);
+  });
+  return CAMPAIGN_BANNERS.length;
+}
+
 /** Inserts the real, sourced news items that are not in the database yet (matched by title). */
 function seedRealContent() {
   const mod = moduleByKey('news');
@@ -137,4 +160,4 @@ if (require.main === module) {
   db.close();
 }
 
-module.exports = { seedIfEmpty, seedRealContent, removeRetiredLinks, RETIRED_PATHS };
+module.exports = { seedIfEmpty, seedRealContent, removeRetiredLinks, seedCampaignBanners, RETIRED_PATHS, CAMPAIGN_BANNERS };

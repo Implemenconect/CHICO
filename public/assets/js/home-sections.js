@@ -11,29 +11,6 @@ const BIO_CHARS = 330;
 const stripHtml = (h) => { const t = document.createElement('div'); t.innerHTML = h || ''; return t.textContent || ''; };
 const clip = (text, n) => (text.length > n ? `${text.slice(0, n).replace(/\s+\S*$/, '')}…` : text);
 
-/** Text slide built from "Personalização → Banner": photo + headline, no artwork needed. */
-function textSlide(s) {
-  const h = s.hero;
-  const bg = h.showBackground && h.background;
-  return html`<div class="hero-slide${bg ? ' has-bg' : ''}">
-    ${bg ? html`<picture class="hero-bg">
-      ${h.backgroundMobile ? html`<source media="(max-width: 699px)" srcset="${safeHref(h.backgroundMobile)}">` : ''}
-      <img src="${safeHref(h.background)}" alt="" fetchpriority="high" width="1920" height="640">
-    </picture>` : ''}
-    <div class="wrap hero-grid">
-      ${h.showPhoto && h.photo ? html`<div class="hero-photo"><img src="${safeHref(h.photo)}" alt="${s.identity.role} ${s.identity.councilorName}" width="600" height="750" fetchpriority="high"></div>` : ''}
-      <div class="hero-copy">
-        <h1 id="hero-title">${h.title} ${h.highlight ? html`<em>${h.highlight}</em>` : ''} ${h.subtitle ? html`<span>${h.subtitle}</span>` : ''}</h1>
-        <i class="swoosh" aria-hidden="true"></i>
-        <div class="hero-actions">
-          ${h.primaryButton.label && h.primaryButton.url ? html`<a class="btn btn-yellow" href="${safeHref(h.primaryButton.url)}"${extAttrs(h.primaryButton.url)}>${h.primaryButton.label} ${ic('arrow')}</a>` : ''}
-          ${h.secondaryButton.label && h.secondaryButton.url ? html`<a class="btn btn-ghost" href="${safeHref(h.secondaryButton.url)}"${extAttrs(h.secondaryButton.url)}>${h.secondaryButton.label}</a>` : ''}
-        </div>
-      </div>
-    </div>
-  </div>`;
-}
-
 /** Artwork slide uploaded in "Banners da página inicial". */
 function imageSlide(b, first) {
   const img = html`<picture>
@@ -45,11 +22,9 @@ function imageSlide(b, first) {
     : html`<div class="banner-art">${img}</div>`;
 }
 
-export function bannerSec(s, banners) {
-  const slides = [
-    ...(s.hero.title || s.hero.highlight ? [textSlide(s)] : []),
-    ...banners.map((b, i) => imageSlide(b, i === 0 && !s.hero.title)),
-  ];
+/** Home carousel: the artwork uploaded in "Banners da página inicial" (no typed text slide). */
+export function bannerSec(banners) {
+  const slides = banners.map((b, i) => imageSlide(b, i === 0));
   if (!slides.length) return '';
   const many = slides.length > 1;
   return html`<section class="banner" aria-label="Destaques">
