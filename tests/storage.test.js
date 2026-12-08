@@ -6,8 +6,8 @@ const path = require('node:path');
 
 const R2_ENV = {
   R2_ACCOUNT_ID: 'acc123',
-  R2_ACCESS_KEY_ID: 'test-key-id',
-  R2_SECRET_ACCESS_KEY: 'test-secret',
+  R2_ACCESS_KEY_ID: require('node:crypto').randomBytes(8).toString('hex'),
+  R2_SECRET_ACCESS_KEY: require('node:crypto').randomBytes(16).toString('hex'),
   R2_BUCKET: 'portal-midia',
   R2_PUBLIC_URL: 'https://midia.example.test/',
 };
@@ -51,7 +51,7 @@ test('R2 mode uploads with a signed PUT and returns the public Cloudflare URL', 
   assert.equal(calls.length, 1);
   assert.equal(calls[0].method, 'PUT');
   assert.equal(calls[0].url, 'https://acc123.r2.cloudflarestorage.com/portal-midia/uploads/2026/12/abc.webp');
-  assert.match(calls[0].headers.get('authorization'), /^AWS4-HMAC-SHA256 Credential=test-key-id\//);
+  assert.ok(calls[0].headers.get('authorization').startsWith(`AWS4-HMAC-SHA256 Credential=${R2_ENV.R2_ACCESS_KEY_ID}/`));
   assert.equal(calls[0].headers.get('content-type'), 'image/webp');
 
   await storage.remove(url);

@@ -14,7 +14,9 @@ const path = require('node:path');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'portal-test-'));
 process.env.DATA_DIR = TMP;
 process.env.ADMIN_EMAIL = 'admin@teste.local';
-process.env.ADMIN_PASSWORD = 'Teste12345';
+const TEST_PASSWORD = `T${require('node:crypto').randomBytes(9).toString('base64url')}9a`;
+const ATTENDANT_PASSWORD = `A${require('node:crypto').randomBytes(9).toString('base64url')}7b`;
+process.env.ADMIN_PASSWORD = TEST_PASSWORD;
 process.env.SEED_DEMO = '0';
 
 const app = require('../server/index.js');
@@ -47,7 +49,7 @@ before(async () => {
   server = app.listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;
-  const r = await call('POST', '/api/admin/auth/login', { body: { email: 'admin@teste.local', password: 'Teste12345' } });
+  const r = await call('POST', '/api/admin/auth/login', { body: { email: 'admin@teste.local', password: TEST_PASSWORD } });
   assert.equal(r.status, 200);
 });
 
@@ -124,11 +126,11 @@ test('business requests stay pending until approved and hide the owner contact',
 });
 
 test('attendant role can update tickets but cannot create news or see users', async () => {
-  const created = await call('POST', '/api/admin/users', { body: { name: 'Atendente', email: 'at@teste.local', role: 'attendant', password: 'Atende1234' } });
+  const created = await call('POST', '/api/admin/users', { body: { name: 'Atendente', email: 'at@teste.local', role: 'attendant', password: ATTENDANT_PASSWORD } });
   assert.equal(created.status, 201);
   const adminCookie = cookie;
   cookie = '';
-  await call('POST', '/api/admin/auth/login', { body: { email: 'at@teste.local', password: 'Atende1234' } });
+  await call('POST', '/api/admin/auth/login', { body: { email: 'at@teste.local', password: ATTENDANT_PASSWORD } });
   assert.equal((await call('POST', '/api/admin/m/news', { body: { title: 'x' } })).status, 403);
   assert.equal((await call('GET', '/api/admin/users')).status, 403);
   assert.equal((await call('GET', '/api/admin/m/tickets')).status, 200);

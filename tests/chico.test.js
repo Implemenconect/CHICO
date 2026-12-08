@@ -12,7 +12,8 @@ const path = require('node:path');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'portal-chico-'));
 process.env.DATA_DIR = TMP;
 process.env.ADMIN_EMAIL = 'admin@teste.local';
-process.env.ADMIN_PASSWORD = 'Teste12345';
+const TEST_PASSWORD = `T${require('node:crypto').randomBytes(9).toString('base64url')}9a`;
+process.env.ADMIN_PASSWORD = TEST_PASSWORD;
 process.env.SEED_DEMO = '0';
 
 const app = require('../server/index.js');
@@ -39,7 +40,7 @@ before(async () => {
   server = app.listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;
-  const r = await call('POST', '/api/admin/auth/login', { body: { email: 'admin@teste.local', password: 'Teste12345' } });
+  const r = await call('POST', '/api/admin/auth/login', { body: { email: 'admin@teste.local', password: TEST_PASSWORD } });
   assert.equal(r.status, 200);
 });
 

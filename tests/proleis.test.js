@@ -10,7 +10,8 @@ const os = require('node:os');
 const path = require('node:path');
 
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'portal-proleis-'));
-process.env.ADMIN_PASSWORD = 'Teste12345';
+const TEST_PASSWORD = `T${require('node:crypto').randomBytes(9).toString('base64url')}9a`;
+process.env.ADMIN_PASSWORD = TEST_PASSWORD;
 process.env.SEED_DEMO = '0';
 
 const { seedIfEmpty } = require('../server/seed.js');
