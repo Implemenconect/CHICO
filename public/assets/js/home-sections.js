@@ -65,7 +65,6 @@ export function aboutSec(sec, s) {
   return html`<section class="about-sec" id="quem-sou" aria-labelledby="about-h"><div class="wrap about">
     ${a.photo ? html`<div class="about-photo"><img src="${safeHref(a.photo)}" alt="${a.fullName}" loading="lazy" width="600" height="750"></div>` : ''}
     <div class="about-text">
-      ${sec.title ? html`<span class="eyebrow">${sec.title}</span>` : ''}
       <h2 class="hl-title" id="about-h">${title}</h2>
       <p>${bio || s.identity.slogan}</p>
       <div class="about-actions">
